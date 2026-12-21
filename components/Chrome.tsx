@@ -45,7 +45,7 @@ export function Header() {
       <header className="hdr torn-b">
         <div className="wrap top">
           <Link className="logo" href="/" aria-label="Zoomology home">
-            <img src="/logo.svg" alt="" width={42} height={42} />
+            <img src="/logo.png" alt="" width={42} height={42} style={{ borderRadius: 10 }} />
             <b>Zoomology<small>by Mostafa Khalifa</small></b>
           </Link>
           <nav aria-label="Main">

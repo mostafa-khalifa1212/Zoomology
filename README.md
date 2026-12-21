@@ -75,6 +75,6 @@ npm run dev                  # open http://localhost:3000
 | `components/` | Game, question-of-the-day card, parties, lens drawings, teacher tools |
 | `lib/` | Supabase client, login handling, scoring/number helpers, sounds |
 | `supabase/` | Database schema (tables, security rules, functions) and starter content |
-| `public/logo.svg`, `app/icon.svg` | Logo and favicon — swap in your own files with the same names to change them |
+| `public/logo.png`, `app/icon.png`, `app/favicon.ico`, `app/apple-icon.png` | Your logo and favicons (from your course site) — swap files with the same names to change them |
 
 Scoring, streaks, party boards and answer checking all run inside the database (`supabase/schema.sql`), so students can't see answers before they guess or edit their scores.
