@@ -13,6 +13,8 @@ const Ico = {
   star: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l3 6.5 7 .7-5.3 4.7 1.6 7.1L12 17.4 5.7 21l1.6-7.1L2 9.2l7-.7z" /></svg>,
   on: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z" /><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></svg>,
   off: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z" /><path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M16 9l6 6M22 9l-6 6" /></svg>,
+  moon: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>,
+  sun: <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" /><path stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" /></svg>,
   g: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z" /><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z" /><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z" /><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.4 9.1 5.4 12 5.4z" /></svg>,
 };
 export { Ico };
@@ -38,11 +40,17 @@ export function Header() {
   const [mute, setMute] = useState(false);
   const [menu, setMenu] = useState(false);
   const [badges, setBadges] = useState(false);
-  useEffect(() => setMute(isMuted()), []);
+  const [dark, setDark] = useState(false);
+  useEffect(() => { setMute(isMuted()); setDark(document.documentElement.dataset.theme === 'dark'); }, []);
+  const flipTheme = () => {
+    const v = !dark; setDark(v);
+    document.documentElement.dataset.theme = v ? 'dark' : 'light';
+    try { localStorage.setItem('zoomology-theme', v ? 'dark' : 'light'); } catch {}
+  };
   const toggle = () => { const v = !mute; setMuted(v); setMute(v); if (!v) { unlockAudio(); sfx.pop(); } };
   return (
     <>
-      <header className="hdr torn-b">
+      <header className="hdr">
         <div className="wrap top">
           <Link className="logo" href="/" aria-label="Zoomology home">
             <img src="/logo.png" alt="" width={42} height={42} style={{ borderRadius: 10 }} />
@@ -53,6 +61,7 @@ export function Header() {
             <Link className="pill" href="/archive">{Ico.cal}<span className="lbl">Archive</span></Link>
             <button className="pill" onClick={() => setBadges(true)}>{Ico.star}<span className="lbl">Badges</span></button>
             <button className="pill" onClick={toggle} aria-pressed={!mute} aria-label={mute ? 'Sound is off' : 'Sound is on'}>{mute ? Ico.off : Ico.on}</button>
+            <button className="pill" onClick={flipTheme} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>{dark ? Ico.sun : Ico.moon}</button>
             {ready && !error && (guest ? (
               <button className="pill" onClick={() => signInGoogle()}>{Ico.g}<span className="lbl">Sign in</span></button>
             ) : (

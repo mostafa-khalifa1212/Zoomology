@@ -1,18 +1,28 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { sb } from '@/lib/supabase';
+import { useCallback, useEffect, useState } from 'react';
+import { rpc } from '@/lib/supabase';
 
 const ZONES = ['Africa/Cairo', 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Kuwait', 'Asia/Qatar', 'Asia/Karachi', 'Europe/London', 'UTC'];
+type S = { per_day: number; secs: number; tz: string };
 
 export default function SettingsTab() {
-  const [s, setS] = useState<{ per_day: number; secs: number; tz: string } | null>(null);
+  const [s, setS] = useState<S | null>(null);
+  const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
-  useEffect(() => { sb().from('settings').select('per_day,secs,tz').eq('id', 1).single().then(({ data }) => setS(data)); }, []);
+  const load = useCallback(async () => {
+    setErr('');
+    try {
+      const d = await rpc<S>('get_settings');
+      if (!d) setErr('No settings found. Run supabase/patch-settings.sql in the Supabase SQL editor.'); else setS(d);
+    } catch (e) { setErr((e as Error).message || 'Could not load settings'); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
   async function save(e: React.FormEvent) {
     e.preventDefault(); if (!s) return;
-    const { error } = await sb().from('settings').update(s).eq('id', 1);
-    setMsg(error ? 'Couldn’t save: ' + error.message : 'Saved. Changes apply to days nobody has played yet.');
+    try { await rpc('save_settings', { p_per_day: s.per_day, p_secs: s.secs, p_tz: s.tz }); setMsg('Saved. Changes apply to days nobody has played yet.'); }
+    catch (er) { setMsg('Couldn’t save: ' + (er as Error).message); }
   }
+  if (err) return <div className="card paper" style={{ maxWidth: 640 }}><p className="errmsg">{err}</p><p className="muted">If this says the function doesn’t exist, run <code>supabase/patch-settings.sql</code> in the Supabase SQL editor, then retry.</p><button className="mini" onClick={load}>Retry</button></div>;
   if (!s) return <p className="muted">Loading…</p>;
   return (
     <form onSubmit={save} className="card paper" style={{ maxWidth: 640 }}>
