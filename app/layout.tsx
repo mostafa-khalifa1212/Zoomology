@@ -1,0 +1,36 @@
+import type { Metadata, Viewport } from 'next';
+import './globals.css';
+import { AuthProvider } from '@/lib/auth';
+import Confetti from '@/components/Confetti';
+
+export const metadata: Metadata = {
+  title: 'Zoomology · daily biology numbers game',
+  description: 'Seven biology numbers a day. Guess as close as you can and bring the microscope slide into focus. By Mostafa Khalifa.',
+  openGraph: {
+    title: 'Zoomology · daily biology numbers game',
+    description: 'Seven biology numbers a day. How far can you zoom?',
+    type: 'website',
+  },
+};
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#fcf9f4' };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:wght@700;800;900&display=swap"
+        />
+      </head>
+      <body>
+        <AuthProvider>
+          {children}
+          <Confetti />
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}
