@@ -198,7 +198,7 @@ export default function Game() {
             })}
           </div>
         </div>
-        <section className="card paper tape" ref={card} aria-live="polite">
+        <section className={`card paper tape${showA ? ' shown' : ''}`} ref={card} aria-live="polite">
           <div className="qmeta">
             <span>{idx + 1} of {n}</span><span className="cat">{q.category}</span>
             <div className={`timer${phase === 'ask' && secLeft <= 5 ? ' urgent' : ''}`} aria-label={`${secLeft} seconds left`}>
