@@ -96,7 +96,7 @@ export default function Game() {
     const T = reachOf(p) ? climbMs(reachOf(p)) : 500, start = performance.now(), me = idx;
     const step = (now: number) => {
       if (idxNow.current !== me) return;
-      const k = Math.min(1, (now - start) / T);
+      const k = Math.min(1, Math.max(0, now - start) / T);
       setShown(Math.round(p * (1 - (1 - k) ** 2.4)));
       if (k < 1) requestAnimationFrame(step);
     };
