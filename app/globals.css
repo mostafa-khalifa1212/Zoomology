@@ -59,6 +59,9 @@ a { color: inherit; }
   --cut: linear-gradient(#000 0 0) 0 var(--top) / 100% calc(100% - var(--top) - var(--bot)) no-repeat, url('/art/torn-top.avif') 50% 0 / max(100%, 1500px) var(--top) no-repeat, url('/art/torn-bottom.avif') 50% 100% / max(100%, 1500px) var(--bot) no-repeat;
   -webkit-mask: var(--cut); mask: var(--cut);
 }
+/* solid backing so white text stays readable while the textures load */
+.band.torn-t, .foot.torn-t { background: #1c1b18; }
+.sheet.torn-b { background: var(--paper); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- buttons ---------- */
