@@ -74,7 +74,7 @@ export function CreatePartyModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Start a party" onClose={onClose}>
       <form onSubmit={create}>
-        <p className="muted" style={{ marginTop: 0 }}>Give it a name, then share the link. Friends just type a name to join — no account needed. Everyone’s daily scores show up on each other’s home screens.</p>
+        <p className="muted" style={{ marginTop: 0 }}>Give it a name, then share the link. Friends just type a name to join, no account needed. Everyone’s daily scores show up on each other’s home screens.</p>
         <label className="lbl" htmlFor="pn">Party name</label>
         <input id="pn" className="field" maxLength={40} required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Year 13 Bio squad" />
         <label className="lbl" htmlFor="me">Your name in the party</label>

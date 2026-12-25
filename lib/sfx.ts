@@ -103,6 +103,16 @@ export const sfx = {
     tone(N(-12), 0, 0.22, { type: 'square', gain: 0.07 });
     tone(N(-13), 0.18, 0.4, { type: 'square', gain: 0.07, slide: 0.95 });
   },
+  /** Race-start countdown: three short beeps, then a longer high one on "go". */
+  count(n: number) {
+    if (n > 0) tone(523.25, 0, 0.13, { type: 'triangle', gain: 0.26, attack: 0.004 });
+    else { tone(1046.5, 0, 0.42, { type: 'triangle', gain: 0.24, attack: 0.004 }); tone(523.25, 0, 0.3, { type: 'sine', gain: 0.12, attack: 0.004 }); }
+  },
+  /** A sheet of paper sliding in or out. */
+  paper(open: boolean) {
+    noise(0, 0.16, 0.09, open ? 1500 : 1000, 'bandpass');
+    noise(0.07, 0.14, 0.06, open ? 3200 : 2000, 'bandpass');
+  },
   /** Any button: a soft, short tap, like a glass slide touching the stage. */
   tap() {
     noise(0, 0.018, 0.16, 2600, 'bandpass');

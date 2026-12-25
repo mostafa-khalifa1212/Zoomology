@@ -59,14 +59,14 @@ export default function PartyPage() {
   return (
     <>
       <Header />
-      <main className="wrap" style={{ padding: '28px 0 56px', maxWidth: 900 }}>
+      <main className="wrap" style={{ paddingBlock: '44px 56px', maxWidth: 900 }}>
         {info === undefined ? <p className="hand">Finding the party…</p> : info === null ? (
           <div className="card paper"><h1 style={{ fontSize: 36 }}>Party not found</h1><p>That invite link doesn’t match any party. Ask for a fresh link.</p><Link className="big" href="/">Go to Zoomology</Link></div>
         ) : !info.is_member ? (
           <div className="card paper tape">
             <p className="kicker">You’re invited</p>
             <h1 style={{ fontSize: 'clamp(34px,5vw,52px)' }}>{info.name}</h1>
-            <p className="hand">{info.members} player{info.members === 1 ? '' : 's'} already in. Pick a name and you’re in — no account needed.</p>
+            <p className="hand">{info.members} player{info.members === 1 ? '' : 's'} already in. Pick a name and you’re in, no account needed.</p>
             <form onSubmit={join} style={{ maxWidth: 420 }}>
               <label className="lbl" htmlFor="nm">Your name</label>
               <input id="nm" className="field" maxLength={24} required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Omar A" />

@@ -42,7 +42,7 @@ export default function Home() {
         <div className="wrap hero">
           <div>
             <p className="kicker">The free daily biology guessing game</p>
-            <h1>Guess the number. <span className="circ">Zoom</span> into the cell.</h1>
+            <h1>Guess the number.<br /><span className="circ">Zoom</span> into the cell.</h1>
             <p className="lede">Every day you get {n} biology questions where <b>the answer is always a number</b>. Nobody knows them all, so guess! The closer you are, the deeper the microscope zooms.</p>
             <div className="ctas">
               <Link className="big alt" href="/play" onClick={unlockAudio}>{cta}</Link>
@@ -62,7 +62,7 @@ export default function Home() {
 
       <div className="wrap today">
         <section id="qotd">
-          <div className="sec-h"><h2 className="scrib">Question of the day</h2><Link className="pill ghost" href="/qotd#past">Past questions</Link></div>
+          <div className="sec-h"><h2 className="scrib">Question of the day</h2><Link className="pill ghost" href="/qotd#past">See past</Link></div>
           <QotdCard />
         </section>
         <MyParties />
@@ -79,24 +79,18 @@ export default function Home() {
       </section>
 
       <section className="wrap teach">
-        <div style={{ position: 'relative' }}>
+        <div>
           <p className="kicker">Made by your teacher</p>
           <h2 className="scrib s3">Mostafa Khalifa</h2>
           <p className="hand">Biology AL is hard yea? Well, not anymore.</p>
-          <p>I teach AS and A2 Biology, and I built Zoomology so revising feels less like revising.</p>
-          <Socials />
-          <div className="ctas" style={{ marginTop: 22 }}><a className="pill hot" href={COURSE_URL} target="_blank" rel="noopener">See my full course</a></div>
         </div>
-        <div className="card paper tape">
-          <ul className="creds">
-            <li><div><b>A* in A Level Biology</b><span>My students and I, November 2024 and June 2025</span></div></li>
-            <li><div><b>99% student success rate</b><span>Across my A2 Biology students</span></div></li>
-            <li><div><b>Worked as an assistant for Dr Nihal Gabr</b><span><a href="https://www.instagram.com/drnihalgabr.bioteam" target="_blank" rel="noopener">See her bio team on Instagram</a></span></div></li>
-            <li><div><b>Long experience teaching biology</b><span>Breaking down complex concepts, and easy to reach on WhatsApp</span></div></li>
-          </ul>
+        <div>
+          <p>I teach AS and A2 Biology. Zoomology is a quick daily warm-up you can play against your friends.</p>
+          <Socials />
+          <a className="pill hot" href={COURSE_URL} target="_blank" rel="noopener">See my full course</a>
         </div>
       </section>
-      <Footer />
+      <Footer bare />
     </>
   );
 }

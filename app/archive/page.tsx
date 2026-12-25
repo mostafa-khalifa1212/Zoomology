@@ -25,7 +25,7 @@ export default function Archive() {
   return (
     <>
       <Header />
-      <main className="wrap" style={{ paddingTop: 20 }}>
+      <main className="wrap" style={{ paddingTop: 34 }}>
         <p className="kicker">Past days</p>
         <h1 style={{ fontSize: 'clamp(36px,5vw,56px)' }}>Every game so far</h1>
         <p className="hand" style={{ marginBottom: 24 }}>Missed a day? Catch up here. Past games don’t count for streaks.</p>
@@ -35,7 +35,7 @@ export default function Archive() {
               const h = hist.get(d), num = Math.round((dparse(d).getTime() - dparse(stats.epoch).getTime()) / 864e5) + 1;
               const q = qh.get(d);
               return (
-                <div key={d} className="arow">
+                <div key={d} className={`arow${h ? '' : ' new'}`}>
                   <div className="dt"><b>#{num}</b><small>{d === stats.today ? 'Today' : nice(d)}</small></div>
                   <div>
                     {h ? <span className="sq">{h.squares.map((p, i) => <i key={i} style={{ background: tierOf(p).c }} />)}</span> : <span className="muted">Not played yet</span>}

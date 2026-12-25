@@ -1,11 +1,11 @@
 export type Scale = 'log' | 'rel' | 'abs';
 
 export const TIERS = [
-  { m: 95, n: 'Cryo-EM sharp', d: 'Bang on — within a whisker', c: '#ff5a0a', f: '#1c1b18', e: '🟧' },
+  { m: 95, n: 'Cryo-EM sharp', d: 'Bang on, within a whisker', c: '#ff5a0a', f: '#1c1b18', e: '🟧' },
   { m: 75, n: 'Electron sharp', d: 'Very close', c: '#1f7f76', f: '#ffffff', e: '🟩' },
   { m: 50, n: 'Light microscope', d: 'In the right range', c: '#3f6fbf', f: '#ffffff', e: '🟦' },
   { m: 20, n: 'Hand lens', d: 'Ballpark', c: '#e8b82a', f: '#1c1b18', e: '🟨' },
-  { m: 0, n: 'Naked eye', d: 'Way off — read the why', c: '#bdb5a8', f: '#1c1b18', e: '⬜' },
+  { m: 0, n: 'Naked eye', d: 'Way off, read the why', c: '#bdb5a8', f: '#1c1b18', e: '⬜' },
 ];
 export const tierOf = (p: number) => TIERS.find((t) => p >= t.m)!;
 
@@ -36,7 +36,7 @@ export const sci = (n: number) => {
   const e = Math.floor(Math.log10(n));
   return trim(n / 10 ** e) + ' × 10' + String(e).split('').map((c) => SUP[c]).join('');
 };
-export const withU = (n: number | null | undefined, u: string) => fmt(n) + (u ? ' ' + u : '');
+export const withU = (n: number | null | undefined, u: string) => fmt(n) + (u ? (u === '%' ? '' : ' ') + u : '');
 
 /** Same formula as the database's zscore(), used for the teacher's "try a guess" preview. */
 export function scoreOf(q: { scale: Scale; tol: number; answer: number }, g: number): number {
@@ -57,7 +57,7 @@ export function offBy(q: { scale: Scale; tol: number; answer: number; unit: stri
   if (g === q.answer) return ['Exactly right', 0];
   if (q.scale === 'abs') {
     const d = g - q.answer;
-    return [`${fmt(Math.abs(d))}${q.unit ? ' ' + q.unit : ''} too ${d > 0 ? 'high' : 'low'}`, cl(d / q.tol)];
+    return [`${fmt(Math.abs(d))}${q.unit === '%' ? ' percentage points' : q.unit ? ' ' + q.unit : ''} too ${d > 0 ? 'high' : 'low'}`, cl(d / q.tol)];
   }
   const r = g / q.answer;
   const pos = q.scale === 'log' && g > 0 ? cl(Math.log10(r) / Math.log10(q.tol)) : cl((g - q.answer) / (q.answer * q.tol));

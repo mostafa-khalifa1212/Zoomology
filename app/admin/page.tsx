@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { rpc } from '@/lib/supabase';
-import { SetupNotice, Ico } from '@/components/Chrome';
+import { SetupNotice, Ico, Logo } from '@/components/Chrome';
 import Overview, { type OverviewData } from '@/components/admin/Overview';
 import Questions from '@/components/admin/Questions';
 import Days from '@/components/admin/Days';
@@ -33,9 +33,9 @@ export default function Admin() {
   if (error === 'setup') return <SetupNotice />;
   return (
     <>
-      <header className="hdr">
+      <header className="hdr torn-b">
         <div className="wrap top">
-          <Link className="logo" href="/"><img src="/logo.png" alt="" width={42} height={42} style={{ borderRadius: 10 }} /><b>Zoomology<small>Teacher area</small></b></Link>
+          <Link className="logo" href="/"><Logo /><b>Zoomology<small>Teacher area</small></b></Link>
           <nav>{!guest && <><span className="small muted">{email}</span><button className="pill" onClick={signOut}>Sign out</button></>}</nav>
         </div>
       </header>

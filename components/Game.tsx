@@ -25,13 +25,14 @@ export default function Game() {
   const [data, setData] = useState<Daily | null>(null);
   const [loadErr, setLoadErr] = useState('');
   const [idx, setIdx] = useState(0);
-  const [phase, setPhase] = useState<'ask' | 'checking' | 'reveal' | 'done'>('ask');
+  const [phase, setPhase] = useState<'count' | 'ask' | 'checking' | 'reveal' | 'done'>('count');
   const [guess, setGuess] = useState('');
   const [left, setLeft] = useState(1);
   const [secLeft, setSecLeft] = useState(25);
   const [netErr, setNetErr] = useState('');
   const [shown, setShown] = useState(0);
   const [landed, setLanded] = useState(false);
+  const [tick, setTick] = useState(3);
   const fresh = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
@@ -50,7 +51,7 @@ export default function Game() {
       setData(d);
       const first = d.questions.findIndex((q) => !d.attempts.some((a) => a.idx === q.idx));
       if (d.result || first < 0) { setPhase('done'); setIdx(d.questions.length - 1); }
-      else { setIdx(first); setPhase('ask'); }
+      else { setIdx(first); setPhase(localStorage.getItem(`zoomology-t0:${d.d}:${first}`) ? 'ask' : 'count'); }
     }, (e) => setLoadErr(e.message));
   }, [ready, user, want]);
 
@@ -58,6 +59,18 @@ export default function Game() {
   const att = data?.attempts.find((a) => a.idx === idx);
   const n = data?.questions.length || 7;
   const t0Key = data ? `zoomology-t0:${data.d}:${idx}` : '';
+
+  // ---------- 3, 2, 1 ----------
+  // The question stays hidden and its clock doesn't start until "go". Skipped when coming back to a running question.
+  useEffect(() => {
+    if (!data || phase !== 'count') return;
+    const T = [3, 2, 1, 0].map((k, i) => setTimeout(() => {
+      sfx.count(k);
+      if (k) setTick(k); else setPhase('ask');
+    }, 260 + i * 460));
+    setTick(3); setLeft(1); setSecLeft(data.secs || 25);
+    return () => T.forEach(clearTimeout);
+  }, [data?.d, idx, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- timer ----------
   const lock = useCallback(async (timeout: boolean) => {
@@ -84,13 +97,13 @@ export default function Game() {
       setShown(0); setLanded(false); setPhase('reveal');
       climb(a.points);
     } catch (e) {
-      setNetErr((e as Error).message + ' — check your connection and try again.');
+      setNetErr((e as Error).message + '. Check your connection and try again.');
     }
   }
 
   /** Points count up while the lenses climb; the celebration waits until the last lens clicks in. */
   function climb(p: number) {
-    if (matchMedia('(max-width: 820px)').matches) stage.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (matchMedia('(max-width: 700px)').matches) stage.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     setTimeout(() => nextBtn.current?.focus({ preventScroll: true }), 300);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(p); return; }
     const T = reachOf(p) ? climbMs(reachOf(p)) : 500, start = performance.now(), me = idx;
@@ -149,20 +162,20 @@ export default function Game() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    setIdx(idx + 1); setPhase('ask');
+    setIdx(idx + 1); setPhase('count');
     if (stage.current && stage.current.getBoundingClientRect().top < 0) stage.current.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   const read = useMemo(() => {
     const v = guess.trim(), g = parseNum(v);
     if (!v) return { t: q?.scale === 'log' ? 'Tip: type 40 million, 4e7 or 40,000,000' : '', bad: false };
-    if (!isFinite(g)) return { t: 'Hmm — try a number like 2.5, 40 000 or 3 billion', bad: true };
+    if (!isFinite(g)) return { t: 'Hmm, try a number like 2.5, 40 000 or 3 billion', bad: true };
     return { t: '= ' + fmt(g) + (g >= 1e5 ? '  ·  ' + sci(g) : ''), bad: false };
   }, [guess, q]);
 
   if (error === 'setup') return <SetupNotice />;
-  if (loadErr) return <main className="wrap" style={{ padding: '40px 0' }}><div className="card paper"><h2>Hmm.</h2><p className="err">{loadErr}</p><Link className="big" href="/">Back home</Link></div></main>;
-  if (!data || !q) return <main className="wrap" style={{ padding: '40px 0' }}><p className="hand">Focusing the microscope…</p></main>;
+  if (loadErr) return <main className="wrap" style={{ paddingBlock: 40 }}><div className="card paper"><h2>Hmm.</h2><p className="err">{loadErr}</p><Link className="big" href="/">Back home</Link></div></main>;
+  if (!data || !q) return <main className="wrap" style={{ paddingBlock: 40 }}><p className="hand">Focusing the microscope…</p></main>;
 
   const archive = data.d !== data.today;
   if (phase === 'done' && data.result) return <Results data={data} />;
@@ -188,13 +201,15 @@ export default function Game() {
           <div className="qmeta">
             <span>{idx + 1} of {n}</span><span className="cat">{q.category}</span>
             <div className={`timer${phase === 'ask' && secLeft <= 5 ? ' urgent' : ''}`} aria-label={`${secLeft} seconds left`}>
-              <svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="none" stroke="var(--line)" strokeWidth="6" /><circle cx="28" cy="28" r="24" fill="none" strokeWidth="6" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={phase === 'ask' ? RING * (1 - left) : RING} style={{ stroke: left < 0.25 ? '#ff5a0a' : left < 0.5 ? '#e8b82a' : 'var(--ink)', transition: 'stroke-dashoffset .1s linear' }} /></svg>
-              <b>{phase === 'ask' ? secLeft : '✓'}</b>
+              <svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="none" stroke="var(--line)" strokeWidth="6" /><circle cx="28" cy="28" r="24" fill="none" strokeWidth="6" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={phase === 'ask' || phase === 'count' ? RING * (1 - left) : RING} style={{ stroke: left < 0.25 ? '#ff5a0a' : left < 0.5 ? '#e8b82a' : 'var(--ink)', transition: 'stroke-dashoffset .1s linear' }} /></svg>
+              <b>{phase === 'ask' || phase === 'count' ? secLeft : '✓'}</b>
             </div>
           </div>
-          <h2 className="qtext">{q.prompt}</h2>
+          {phase !== 'count' && <h2 className="qtext">{q.prompt}</h2>}
 
-          {!showA ? (
+          {phase === 'count' ? (
+            <div className="count" aria-hidden="true"><b key={tick}>{tick}</b></div>
+          ) : !showA ? (
             <form onSubmit={(e) => { e.preventDefault(); unlockAudio(); lock(false); }} autoComplete="off">
               <label htmlFor="guess" className="sr">Your guess</label>
               <div className="inrow" id="inrow">
@@ -226,7 +241,7 @@ export default function Game() {
                 <div><dt>Answer</dt><dd>{withU(att.answer, q.unit)}</dd></div>
               </dl>
               {att.explanation && <p className="why"><b>Why?</b>{att.explanation}</p>}
-              <button ref={nextBtn} className="big" onClick={next}>{idx === n - 1 ? 'See my result' : 'Next question'}</button>
+              <div className="nextbar"><button ref={nextBtn} className="big" onClick={next}>{idx === n - 1 ? 'See my result' : 'Next question'}</button></div>
             </div>
           )}
         </section>
@@ -242,7 +257,6 @@ function Results({ data }: { data: Daily }) {
   const [up, setUp] = useState(false);
   useEffect(() => { const t = setTimeout(() => setUp(true), 500); return () => clearTimeout(t); }, []);
   const mag = magOf(r.total, r.max), lv = Math.floor(Math.log10(mag) + 1e-9) - 1;
-  const t = tierOf(Math.round(r.total / data.questions.length));
   async function share() {
     const txt = shareText({ ...r, num: data.num }, window.location.origin);
     try { await navigator.clipboard.writeText(txt); setMsg('Copied! Paste it in your class chat.'); } catch { setMsg(txt); }
@@ -254,7 +268,7 @@ function Results({ data }: { data: Daily }) {
         <div>
           <p className="kicker">Game #{data.num} · {nice(data.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <div className="total">{r.total}<small>/{r.max}</small></div>
-          <p className="magline">You zoomed to <b>{fmtMag(mag)}</b> {lv >= 0 ? `— the ${LEVELS[Math.min(6, lv)].n} level.` : '— still at naked-eye level.'} <span style={{ color: 'var(--eo)' }}>{t.n} overall.</span></p>
+          <p className="magline">You zoomed to <b>{fmtMag(mag)}</b> {lv >= 0 ? `and reached the ${LEVELS[Math.min(6, lv)].n} level.` : 'and stayed at naked-eye level.'}</p>
           <div className="ctas">
             <button className="big" onClick={share}>Copy my result</button>
             <Link className="pill" href="/">See your parties</Link>

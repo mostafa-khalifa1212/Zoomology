@@ -36,11 +36,10 @@ export default function QotdCard({ d, onAnswered }: { d?: string; onAnswered?: (
     finally { setBusy(false); }
   }
 
-  if (q === undefined) return <div className="card paper tape qotd"><p className="kicker">Question of the day</p><p className="muted">Loading…</p></div>;
+  if (q === undefined) return <div className="card paper tape qotd loading"><p className="muted">Loading…</p></div>;
   if (q === null) return (
     <div className="card paper tape qotd">
-      <p className="kicker">Question of the day</p>
-      <p className="hand" style={{ marginTop: 0 }}>No question set for {d ? nice(d) : 'today'} — check back tomorrow!</p>
+      <p className="hand" style={{ marginTop: 0 }}>No question set for {d ? nice(d) : 'today'} yet. Check back later!</p>
       {err && <p className="err">{err}</p>}
     </div>
   );
@@ -48,7 +47,7 @@ export default function QotdCard({ d, onAnswered }: { d?: string; onAnswered?: (
   const total = a?.stats.n || 0;
   return (
     <div className="card paper tape qotd" ref={card}>
-      <p className="kicker">Question of the day · {nice(q.d)}</p>
+      <p className="kicker">{nice(q.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <h3>{q.stem}</h3>
       {q.image_url && <img src={q.image_url} alt="Diagram for this question" loading="lazy" />}
       <div className="opts" role="group" aria-label="Answer options">
@@ -68,7 +67,7 @@ export default function QotdCard({ d, onAnswered }: { d?: string; onAnswered?: (
       </div>
       {a && (
         <div className="verdict">
-          <b>{a.correct ? 'Nailed it!' : `Not quite — it's ${a.correct_key}`}</b>
+          <b>{a.correct ? 'Nailed it!' : `Not quite, it’s ${a.correct_key}`}</b>
           {a.explanation}
           <p className="small muted" style={{ margin: '8px 0 0' }}>
             {a.stats.right} of {total} player{total === 1 ? '' : 's'} got this right{total ? ` (${Math.round((a.stats.right / total) * 100)}%)` : ''}.

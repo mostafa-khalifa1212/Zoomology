@@ -16,12 +16,12 @@ export const BADGES = [
   { id: 'first', n: 'First game', d: 'Finish your first daily game.', i: 'lens', c: '#1c1b18' },
   { id: 'bull', n: 'Bullseye', d: 'Score 95+ on a single question.', i: 'target', c: '#ff5a0a' },
   { id: 'fast', n: 'Reflex arc', d: 'Score 80+ in under 5 seconds.', i: 'bolt', c: '#e8b82a' },
-  { id: 'sharp', n: 'Pin-sharp', d: 'Score 50+ on every question in one slide.', i: 'eye', c: '#1f7f76' },
-  { id: 'club', n: 'Cryo-EM club', d: 'Average 86+ across a whole slide.', i: 'star', c: '#3f6fbf' },
+  { id: 'sharp', n: 'Pin-sharp', d: 'Score 50+ on every question in one game.', i: 'eye', c: '#1f7f76' },
+  { id: 'club', n: 'Cryo-EM club', d: 'Average 86+ across a whole game.', i: 'star', c: '#3f6fbf' },
   { id: 's3', n: 'Three-day culture', d: 'Keep a 3-day streak.', i: 'flame', c: '#ff5a0a' },
   { id: 's7', n: 'Week-long culture', d: 'Keep a 7-day streak.', i: 'flame', c: '#1c1b18' },
   { id: 's30', n: 'Immortal cell line', d: 'Keep a 30-day streak.', i: 'helix', c: '#1f7f76' },
-  { id: 'p10', n: 'Lab regular', d: 'Finish 10 slides on the day.', i: 'stack', c: '#3f6fbf' },
+  { id: 'p10', n: 'Lab regular', d: 'Finish 10 daily games on the day.', i: 'stack', c: '#3f6fbf' },
   { id: 'q10', n: 'Paper 1 pro', d: 'Get 10 questions of the day right.', i: 'check', c: '#e8b82a' },
 ];
 export function earned(id: string, s: Stats): boolean {

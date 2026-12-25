@@ -110,7 +110,7 @@ export default function Scope({ target, blur = 0, hot, turn = 0, silent, onStep,
           </svg>
         </div>
       </div>
-      <div className="mag" role="status"><b key={lens}>{LEVELS[lens].m}</b> {LEVELS[lens].n}</div>
+      <div className="mag" role="status"><b key={lens}><i>×</i>{LEVELS[lens].m.slice(1)}</b> {LEVELS[lens].n}</div>
     </div>
   );
 }
