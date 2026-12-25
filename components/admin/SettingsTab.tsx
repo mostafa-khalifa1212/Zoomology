@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { rpc } from '@/lib/supabase';
+import EmailSettings from './EmailSettings';
 
 const ZONES = ['Africa/Cairo', 'Asia/Riyadh', 'Asia/Dubai', 'Asia/Kuwait', 'Asia/Qatar', 'Asia/Karachi', 'Europe/London', 'UTC'];
 type S = { per_day: number; secs: number; tz: string };
@@ -25,10 +26,11 @@ export default function SettingsTab() {
   if (err) return <div className="card paper" style={{ maxWidth: 640 }}><p className="errmsg">{err}</p><p className="muted">If this says the function doesn’t exist, run <code>supabase/patch-settings.sql</code> in the Supabase SQL editor, then retry.</p><button className="mini" onClick={load}>Retry</button></div>;
   if (!s) return <p className="muted">Loading…</p>;
   return (
+    <>
     <form onSubmit={save} className="card paper" style={{ maxWidth: 640 }}>
       <h2 style={{ fontSize: 26 }}>Settings</h2>
       <div className="grid2">
-        <div><label className="lbl" htmlFor="pd">Questions per daily slide</label>
+        <div><label className="lbl" htmlFor="pd">Questions per daily game</label>
           <select id="pd" className="field" value={s.per_day} onChange={(e) => setS({ ...s, per_day: +e.target.value })}><option value={5}>5</option><option value={7}>7</option></select></div>
         <div><label className="lbl" htmlFor="sc">Seconds per question</label>
           <select id="sc" className="field" value={s.secs} onChange={(e) => setS({ ...s, secs: +e.target.value })}>{[15, 20, 25, 30, 45, 60].map((v) => <option key={v} value={v}>{v}</option>)}</select></div>
@@ -38,5 +40,7 @@ export default function SettingsTab() {
       <div className="ctas" style={{ marginTop: 20 }}><button className="big">Save settings</button></div>
       {msg && <p className="okmsg">{msg}</p>}
     </form>
+    <EmailSettings />
+    </>
   );
 }

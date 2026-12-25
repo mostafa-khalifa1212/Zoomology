@@ -6,7 +6,7 @@ import { Header, Footer } from '@/components/Chrome';
 export default function PlayPage() {
   return (
     <>
-      <Header />
+      <Header quiet />
       <Suspense fallback={<p className="wrap muted">Loading…</p>}>
         <Game />
       </Suspense>

@@ -26,9 +26,9 @@ export default function Archive() {
     <>
       <Header />
       <main className="wrap" style={{ paddingTop: 20 }}>
-        <p className="kicker">Archive</p>
-        <h1 style={{ fontSize: 'clamp(36px,5vw,56px)' }}>Every slide so far</h1>
-        <p className="hand" style={{ marginBottom: 24 }}>Missed a day? Catch up here — archive games don’t count for streaks.</p>
+        <p className="kicker">Past days</p>
+        <h1 style={{ fontSize: 'clamp(36px,5vw,56px)' }}>Every game so far</h1>
+        <p className="hand" style={{ marginBottom: 24 }}>Missed a day? Catch up here. Past games don’t count for streaks.</p>
         {!stats ? <p className="muted">Loading…</p> : (
           <div className="arch">
             {days.slice(0, shown).map((d) => {

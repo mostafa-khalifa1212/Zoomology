@@ -3,71 +3,66 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { rpc } from '@/lib/supabase';
-import { LEVELS } from '@/lib/levels';
-import { TIERS, nice } from '@/lib/num';
+import { LEVELS, LENS_MIN } from '@/lib/levels';
 import { unlockAudio } from '@/lib/sfx';
-import Lens, { MiniLens } from '@/components/Lens';
+import { MiniLens } from '@/components/Lens';
+import TryIt from '@/components/TryIt';
+import Socials from '@/components/Socials';
 import QotdCard from '@/components/QotdCard';
 import { MyParties } from '@/components/Parties';
-import { Header, Footer, SetupNotice } from '@/components/Chrome';
+import { Header, Footer, SetupNotice, COURSE_URL } from '@/components/Chrome';
 
-type Daily = { d: string; num: number; questions: unknown[]; attempts: unknown[]; result: { total: number; max: number } | null };
+type Daily = { d: string; num: number; secs: number; questions: unknown[]; attempts: unknown[]; result: { total: number; max: number } | null };
+const ink = (f: string) => ({ '--m': `url('/art/${f}.avif')` }) as React.CSSProperties;
 
 export default function Home() {
   const { ready, user, error, stats, version } = useAuth();
   const [daily, setDaily] = useState<Daily | null>(null);
   const [dErr, setDErr] = useState('');
-  const [lvl, setLvl] = useState(0);
 
   useEffect(() => {
     if (!ready || !user) return;
     rpc<Daily>('get_daily').then(setDaily, (e) => setDErr(e.message));
   }, [ready, user, version]);
 
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t = setInterval(() => !document.hidden && setLvl((l) => (l + 1) % 7), 3200);
-    return () => clearInterval(t);
-  }, []);
-
   if (error === 'setup') return <SetupNotice />;
 
   const n = daily?.questions.length || 7;
   const done = daily?.attempts.length || 0;
-  let cta = 'Loading today’s slide…', status = '';
-  if (dErr) { cta = 'Start today’s slide'; status = dErr; }
-  else if (daily?.result) { cta = 'See today’s result'; status = `You scored ${daily.result.total}/${daily.result.max} today. A new slide drops at midnight.`; }
-  else if (daily && done) cta = `Continue — question ${done + 1} of ${n}`;
-  else if (daily) { cta = 'Start today’s slide'; status = stats?.streak ? `You’re on a ${stats.streak}-day streak. Keep it alive!` : ''; }
+  let cta = 'Play today’s game', status = 'Takes about 3 minutes. No account needed.';
+  if (dErr) status = dErr;
+  else if (daily?.result) { cta = 'See today’s result'; status = `You scored ${daily.result.total}/${daily.result.max} today. New questions at midnight.`; }
+  else if (daily && done) { cta = `Continue: question ${done + 1} of ${n}`; status = 'Your answers so far are saved.'; }
+  else if (stats?.streak) status = `You’re on a ${stats.streak}-day streak. Keep it alive!`;
 
   return (
     <>
       <Header />
-      <section className="sheet paper torn-b">
+      <section className="sheet torn-b">
         <div className="wrap hero">
           <div>
-            <p className="kicker">Daily slide {daily ? '#' + daily.num : ''} · {daily ? nice(daily.d, { weekday: 'long', day: 'numeric', month: 'long' }) : 'today'}</p>
-            <h1>How far can you <span className="circ">zoom<svg viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path d="M70 6C38 2 6 14 5 36s34 30 62 28 50-12 48-32S82 0 46 9" fill="none" stroke="#ff5a0a" strokeWidth="3" strokeLinecap="round" /></svg></span>?</h1>
-            <p className="hand">Oh hey!! Today’s slide is ready — how close can you get?</p>
-            <p className="lede">Seven biology numbers a day, against the clock. You won’t know most of them exactly — so get as close as you can. The closer you are, the sharper your slide comes into focus.</p>
+            <p className="kicker">The free daily biology guessing game</p>
+            <h1>Guess the number. <span className="circ">Zoom</span> into the cell.</h1>
+            <p className="lede">Every day you get {n} biology questions where <b>the answer is always a number</b>. Nobody knows them all, so guess! The closer you are, the deeper the microscope zooms.</p>
             <div className="ctas">
-              <Link className="big" href="/play" onClick={unlockAudio} aria-disabled={!daily}>{cta}</Link>
-              <Link className="pill" href="/archive">Play past days</Link>
+              <Link className="big alt" href="/play" onClick={unlockAudio}>{cta}</Link>
+              <Link className="pill" href="/qotd">Question of the day</Link>
             </div>
             <p className="statusline" role="status">{status}</p>
           </div>
-          <div className="lensWrap">
-            <svg className="doo" style={{ width: 54, left: -10, top: '4%' }} viewBox="0 0 60 60" aria-hidden="true"><path d="M30 30c0-4 6-4 6 0s-8 9-12 1 4-15 13-11 11 18 1 24-26 2-24-12" fill="none" stroke="#ff5a0a" strokeWidth="2.4" strokeLinecap="round" /></svg>
-            <svg className="doo" style={{ width: 84, right: -4, bottom: '2%', transform: 'rotate(-8deg)' }} viewBox="0 0 90 30" aria-hidden="true"><path d="M3 22l9-14 8 14 9-14 8 14 9-14 8 14 9-14 8 14 9-14" fill="none" stroke="#ff5a0a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <Lens level={lvl} blur={0} />
-            <div className="lensTag">{LEVELS[lvl].m} · {LEVELS[lvl].n}</div>
-          </div>
+          <TryIt />
         </div>
       </section>
 
+      <section className="wrap steps" aria-label="How it works">
+        <div className="step paper"><span className="ink" style={ink('chart')} /><h2>1. Read it</h2><p>“How many times does your heart beat in a day?” Seven of those, new every day.</p></div>
+        <div className="step paper"><span className="ink" style={ink('pencil')} /><h2>2. Guess it</h2><p>Type any number before the {daily?.secs || 25} seconds run out. A rough guess still scores.</p></div>
+        <div className="step paper"><span className="ink" style={ink('rocket')} /><h2>3. Zoom in</h2><p>Closer guesses reach stronger lenses. Then see the real answer and why.</p></div>
+      </section>
+
       <div className="wrap today">
-        <section>
-          <div className="sec-h"><h2 className="scrib">Question of the day</h2><Link className="pill ghost" href="/archive#qotd">Past questions</Link></div>
+        <section id="qotd">
+          <div className="sec-h"><h2 className="scrib">Question of the day</h2><Link className="pill ghost" href="/qotd#past">Past questions</Link></div>
           <QotdCard />
         </section>
         <MyParties />
@@ -75,30 +70,29 @@ export default function Home() {
 
       <section className="band torn-t torn-b">
         <div className="wrap">
-          <h2 className="scrib">One question, one zoom level</h2>
-          <p className="sub">Each answer moves the microscope one step deeper, from tissue down to atoms. A perfect answer is worth ×10 magnification. Seven perfect answers takes you to ×10 million.</p>
+          <h2 className="scrib s2">The closer you guess, the deeper you zoom</h2>
+          <p className="sub">Every answer scores 0 to 100. Your score decides which lens the microscope climbs to.</p>
           <div className="path">
-            {LEVELS.map((l, i) => <figure key={l.n}><MiniLens level={i} blur={0} /><figcaption>{l.n}<small>{l.m}</small></figcaption></figure>)}
+            {LEVELS.map((l, i) => <figure key={l.n}><MiniLens level={i} /><figcaption>{l.n}<small>{l.m}</small></figcaption><em>{i < 6 ? `${LENS_MIN[i]}–${LENS_MIN[i + 1] - 1}` : '95–100'} pts</em></figure>)}
           </div>
         </div>
       </section>
 
-      <section className="wrap how">
-        <div>
-          <h2 className="scrib">Scoring: closer is sharper</h2>
-          <div className="tiers">
-            {TIERS.map((t, i) => (
-              <div key={t.n} className="tierRow"><span className="sw" style={{ background: t.c }} /><div><b>{t.n}</b><span>{t.d}</span></div><em>{t.m}–{i ? TIERS[i - 1].m - 1 : 100}</em></div>
-            ))}
-          </div>
+      <section className="wrap teach">
+        <div style={{ position: 'relative' }}>
+          <p className="kicker">Made by your teacher</p>
+          <h2 className="scrib s3">Mostafa Khalifa</h2>
+          <p className="hand">Biology AL is hard yea? Well, not anymore.</p>
+          <p>I teach AS and A2 Biology, and I built Zoomology so revising feels less like revising.</p>
+          <Socials />
+          <div className="ctas" style={{ marginTop: 22 }}><a className="pill hot" href={COURSE_URL} target="_blank" rel="noopener">See my full course</a></div>
         </div>
-        <div>
-          <h2 className="scrib">Quick tips</h2>
-          <ul className="tips">
-            <li>Huge numbers are fine. <code>37 trillion</code>, <code>3.7e13</code> and <code>3.7 x 10^13</code> all work.</li>
-            <li>For numbers that span huge ranges (cells, genes, bacteria), being 2× off still scores well. Getting the <b>order of magnitude</b> right is what matters.</li>
-            <li>When the timer runs out, whatever you’ve typed is locked in. Every answer comes with a short explanation.</li>
-            <li>Missed a day? Play it from the archive. Archive games don’t count towards your streak.</li>
+        <div className="card paper tape">
+          <ul className="creds">
+            <li><div><b>A* in A Level Biology</b><span>My students and I, November 2024 and June 2025</span></div></li>
+            <li><div><b>99% student success rate</b><span>Across my A2 Biology students</span></div></li>
+            <li><div><b>Worked as an assistant for Dr Nihal Gabr</b><span><a href="https://www.instagram.com/drnihalgabr.bioteam" target="_blank" rel="noopener">See her bio team on Instagram</a></span></div></li>
+            <li><div><b>Long experience teaching biology</b><span>Breaking down complex concepts, and easy to reach on WhatsApp</span></div></li>
           </ul>
         </div>
       </section>

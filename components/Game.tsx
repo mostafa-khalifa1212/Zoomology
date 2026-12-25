@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { rpc } from '@/lib/supabase';
-import { LEVELS, levelIdx } from '@/lib/levels';
-import { blurOf, fmt, fmtMag, magOf, nice, offBy, parseNum, sci, shareText, tierOf, withU, type Scale } from '@/lib/num';
+import { LEVELS, focusOf, reachOf } from '@/lib/levels';
+import { fmt, fmtMag, magOf, nice, offBy, parseNum, sci, shareText, tierOf, withU, type Scale } from '@/lib/num';
 import { sfx, shake, confetti, unlockAudio } from '@/lib/sfx';
-import Lens, { MiniLens } from './Lens';
+import { MiniLens } from './Lens';
+import Scope, { climbMs } from './Scope';
 import { SetupNotice } from './Chrome';
 
 type Q = { idx: number; prompt: string; unit: string; scale: Scale; category: string };
@@ -30,12 +31,16 @@ export default function Game() {
   const [secLeft, setSecLeft] = useState(25);
   const [netErr, setNetErr] = useState('');
   const [shown, setShown] = useState(0);
+  const [landed, setLanded] = useState(false);
+  const fresh = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const nextBtn = useRef<HTMLButtonElement>(null);
   const pending = useRef<{ g: number | null; ms: number } | null>(null);
   const lastTick = useRef(-1);
+  const idxNow = useRef(0);
+  idxNow.current = phase === 'reveal' || phase === 'checking' ? idx : -1;
 
   // ---------- load ----------
   useEffect(() => {
@@ -52,7 +57,6 @@ export default function Game() {
   const q = data?.questions[idx];
   const att = data?.attempts.find((a) => a.idx === idx);
   const n = data?.questions.length || 7;
-  const L = levelIdx(idx, n);
   const t0Key = data ? `zoomology-t0:${data.d}:${idx}` : '';
 
   // ---------- timer ----------
@@ -76,11 +80,32 @@ export default function Game() {
       const a: A = { idx, guess: r.guess, points: r.points, ms: r.ms, answer: r.answer, explanation: r.explanation, tol: r.tol, scale: r.scale };
       setData((d) => d && { ...d, attempts: [...d.attempts.filter((x) => x.idx !== idx), a], result: r.result ?? d.result });
       localStorage.removeItem(t0Key);
-      setPhase('reveal');
-      celebrate(a.points);
+      fresh.current = true;
+      setShown(0); setLanded(false); setPhase('reveal');
+      climb(a.points);
     } catch (e) {
       setNetErr((e as Error).message + ' — check your connection and try again.');
     }
+  }
+
+  /** Points count up while the lenses climb; the celebration waits until the last lens clicks in. */
+  function climb(p: number) {
+    if (matchMedia('(max-width: 820px)').matches) stage.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    setTimeout(() => nextBtn.current?.focus({ preventScroll: true }), 300);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(p); return; }
+    const T = reachOf(p) ? climbMs(reachOf(p)) : 500, start = performance.now(), me = idx;
+    const step = (now: number) => {
+      if (idxNow.current !== me) return;
+      const k = Math.min(1, (now - start) / T);
+      setShown(Math.round(p * (1 - (1 - k) ** 2.4)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function arrived() {
+    if (phase !== 'reveal' || !att || !fresh.current) return;
+    fresh.current = false; setLanded(true); setShown(att.points);
+    celebrate(att.points);
   }
 
   function celebrate(p: number) {
@@ -91,11 +116,6 @@ export default function Game() {
       const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 800);
     } else if (p >= 75) { shake(stage.current, 'soft'); confetti(0.35); }
     if (el && p >= 50) { el.classList.remove('glow'); void el.offsetWidth; el.classList.add('glow'); }
-    // count-up
-    const start = performance.now();
-    const step = (now: number) => { const k = Math.min(1, (now - start) / 700); setShown(Math.round(p * (1 - (1 - k) ** 3))); if (k < 1) requestAnimationFrame(step); };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) setShown(p); else requestAnimationFrame(step);
-    setTimeout(() => nextBtn.current?.focus({ preventScroll: true }), 300);
   }
 
   useEffect(() => {
@@ -130,6 +150,7 @@ export default function Game() {
       return;
     }
     setIdx(idx + 1); setPhase('ask');
+    if (stage.current && stage.current.getBoundingClientRect().top < 0) stage.current.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   const read = useMemo(() => {
@@ -152,11 +173,10 @@ export default function Game() {
 
   return (
     <main>
-      {archive && <div className="archbar">Archive · slide #{data.num} from {nice(data.d, { weekday: 'long', day: 'numeric', month: 'long' })} · doesn’t count for your streak</div>}
+      {archive && <div className="archbar">Past game #{data.num} from {nice(data.d, { weekday: 'long', day: 'numeric', month: 'long' })} · doesn’t count for your streak</div>}
       <div className="wrap stage" ref={stage}>
         <div className="lensCol">
-          <Lens level={L} blur={showA ? blurOf(att.points) : 16} />
-          <div className="lvl"><b>{LEVELS[L].n}</b><span>{LEVELS[L].m}</span></div>
+          <Scope className="side" target={showA ? reachOf(att.points) : 0} blur={showA ? focusOf(att.points) : 5} hot={!!showA} turn={idx} onDone={arrived} />
           <div className="dots" aria-label="Progress">
             {data.questions.map((x) => {
               const a = data.attempts.find((y) => y.idx === x.idx);
@@ -197,7 +217,7 @@ export default function Game() {
             </form>
           ) : (
             <div>
-              <div className="pts"><b className="popin">{shown}</b><small>/ 100 points</small><span className="tier" style={{ background: t!.c, color: t!.f }}>{t!.n}</span></div>
+              <div className="pts"><b>{shown}</b><small>/ 100 points</small><span className={`tier${landed ? ' popin' : ' wait'}`} style={{ background: t!.c, color: t!.f }}>{t!.n}</span></div>
               <div className="track" aria-hidden="true"><i className="zone" /><span className="tgt" />{pos != null && <span className="gu" style={{ left: 50 + pos * 46 + '%' }} />}</div>
               <div className="tlabels" aria-hidden="true"><span>Too low</span><span>Target</span><span>Too high</span></div>
               <p className="off">{offTxt}</p>
@@ -206,7 +226,7 @@ export default function Game() {
                 <div><dt>Answer</dt><dd>{withU(att.answer, q.unit)}</dd></div>
               </dl>
               {att.explanation && <p className="why"><b>Why?</b>{att.explanation}</p>}
-              <button ref={nextBtn} className="big" onClick={next}>{idx === n - 1 ? 'See my slide' : 'Next question'}</button>
+              <button ref={nextBtn} className="big" onClick={next}>{idx === n - 1 ? 'See my result' : 'Next question'}</button>
             </div>
           )}
         </section>
@@ -219,6 +239,8 @@ function Results({ data }: { data: Daily }) {
   const r = data.result!;
   const { guest, signInGoogle } = useAuth();
   const [msg, setMsg] = useState('');
+  const [up, setUp] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setUp(true), 500); return () => clearTimeout(t); }, []);
   const mag = magOf(r.total, r.max), lv = Math.floor(Math.log10(mag) + 1e-9) - 1;
   const t = tierOf(Math.round(r.total / data.questions.length));
   async function share() {
@@ -227,10 +249,10 @@ function Results({ data }: { data: Daily }) {
   }
   return (
     <main>
-      {!r.live && <div className="archbar">Archive slide — doesn’t count for your streak</div>}
+      {!r.live && <div className="archbar">Past game: doesn’t count for your streak</div>}
       <section className="wrap res">
         <div>
-          <p className="kicker">Slide #{data.num} · {nice(data.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="kicker">Game #{data.num} · {nice(data.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <div className="total">{r.total}<small>/{r.max}</small></div>
           <p className="magline">You zoomed to <b>{fmtMag(mag)}</b> {lv >= 0 ? `— the ${LEVELS[Math.min(6, lv)].n} level.` : '— still at naked-eye level.'} <span style={{ color: 'var(--eo)' }}>{t.n} overall.</span></p>
           <div className="ctas">
@@ -241,11 +263,14 @@ function Results({ data }: { data: Daily }) {
           <p className="okmsg" role="status" style={{ whiteSpace: 'pre-wrap' }}>{msg}</p>
           {guest && <p className="small muted">Playing as a guest. <button className="mini" onClick={() => signInGoogle()}>Sign in with Google</button> to keep your streak on every device.</p>}
         </div>
+        <Scope target={up ? Math.max(0, Math.min(6, lv)) : 0} blur={lv < 0 ? 6 : 0} hot={up} silent />
+      </section>
+      <section className="wrap" style={{ paddingBottom: 44 }}>
         <div className="strip">
-          {data.questions.map((q, i) => {
+          {data.questions.map((q) => {
             const a = data.attempts.find((x) => x.idx === q.idx);
-            const L = levelIdx(i, data.questions.length);
-            return <figure key={q.idx}><MiniLens level={L} blur={blurOf(a?.points ?? 0)} /><figcaption>{a?.points ?? 0}<small>{LEVELS[L].n}</small></figcaption></figure>;
+            const L = reachOf(a?.points ?? 0);
+            return <figure key={q.idx}><MiniLens level={L} blur={focusOf(a?.points ?? 0) / 2} /><figcaption>{a?.points ?? 0}<small>{LEVELS[L].n}</small></figcaption></figure>;
           })}
         </div>
       </section>

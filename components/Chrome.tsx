@@ -3,12 +3,14 @@ import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/lib/auth';
 import { isMuted, setMuted, unlockAudio, sfx } from '@/lib/sfx';
+import { useEmailPref } from '@/lib/emails';
 import { BADGES, earned, BadgeCard } from './Badges';
+import Socials from './Socials';
 
 export const COURSE_URL = 'https://mostafakhalifabio.vercel.app/';
 
 const Ico = {
-  flame: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1c1b18" d="M12 2c.6 3.4 4.6 5.6 4.6 10.3A4.6 4.6 0 0 1 12 22a5 5 0 0 1-5-5c0-2.6 1.6-3.7 2.3-6 .9 1 1.3 2.2 1.3 3.4C12.4 11 12.6 6.6 12 2z" /></svg>,
+  flame: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ff5a0a" d="M12 2c.6 3.4 4.6 5.6 4.6 10.3A4.6 4.6 0 0 1 12 22a5 5 0 0 1-5-5c0-2.6 1.6-3.7 2.3-6 .9 1 1.3 2.2 1.3 3.4C12.4 11 12.6 6.6 12 2z" /></svg>,
   cal: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="2.2" d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" /></svg>,
   star: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l3 6.5 7 .7-5.3 4.7 1.6 7.1L12 17.4 5.7 21l1.6-7.1L2 9.2l7-.7z" /></svg>,
   on: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3z" /><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></svg>,
@@ -35,7 +37,9 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   );
 }
 
-export function Header() {
+/** `focus` is the pared-back header for the question-of-the-day page; `quiet` hides the guest banner during a game. */
+export function Header({ focus, quiet }: { focus?: boolean; quiet?: boolean } = {}) {
+  const mail = useEmailPref();
   const { stats, guest, email, avatar, signInGoogle, signOut, ready, error } = useAuth();
   const [mute, setMute] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -50,16 +54,18 @@ export function Header() {
   const toggle = () => { const v = !mute; setMuted(v); setMute(v); if (!v) { unlockAudio(); sfx.pop(); } };
   return (
     <>
-      <header className="hdr">
+      <header className="hdr torn-b">
         <div className="wrap top">
-          <Link className="logo" href="/" aria-label="Zoomology home">
+          <Link className="logo" href={focus ? '/qotd' : '/'} aria-label={focus ? 'Question of the day' : 'Zoomology home'}>
             <img src="/logo.png" alt="" width={42} height={42} style={{ borderRadius: 10 }} />
             <b>Zoomology<small>by Mostafa Khalifa</small></b>
           </Link>
           <nav aria-label="Main">
-            <span className="pill hot" title="Daily streak">{Ico.flame}<span>{stats?.streak ?? 0}</span><span className="lbl">day streak</span></span>
-            <Link className="pill" href="/archive">{Ico.cal}<span className="lbl">Archive</span></Link>
-            <button className="pill" onClick={() => setBadges(true)}>{Ico.star}<span className="lbl">Badges</span></button>
+            {!focus && <>
+              <span className="pill ghost" title="Days in a row you’ve played">{Ico.flame}<span>{stats?.streak ?? 0}</span><span className="lbl">day streak</span></span>
+              <Link className="pill" href="/archive" title="Past days">{Ico.cal}<span className="lbl">Past days</span></Link>
+              <button className="pill" onClick={() => setBadges(true)} title="Badges">{Ico.star}<span className="lbl">Badges</span></button>
+            </>}
             <button className="pill" onClick={toggle} aria-pressed={!mute} aria-label={mute ? 'Sound is off' : 'Sound is on'}>{mute ? Ico.off : Ico.on}</button>
             <button className="pill" onClick={flipTheme} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>{dark ? Ico.sun : Ico.moon}</button>
             {ready && !error && (guest ? (
@@ -72,6 +78,7 @@ export function Header() {
                 {menu && (
                   <div className="menu-pop">
                     <p>Signed in as {email}</p>
+                    {mail.available && mail.on !== null && <label className="sw2" style={{ padding: 10 }}><input type="checkbox" checked={mail.on} onChange={(e) => mail.toggle(e.target.checked)} />Daily question emails</label>}
                     <button onClick={() => { setMenu(false); signOut(); }}>Sign out</button>
                   </div>
                 )}
@@ -80,7 +87,7 @@ export function Header() {
           </nav>
         </div>
       </header>
-      {ready && !error && guest && (
+      {ready && !error && guest && !focus && !quiet && (
         <div className="banner">
           <div className="wrap">
             <span>You’re playing as a guest. Your progress is saved on this device only.</span>
@@ -106,7 +113,7 @@ export function Footer() {
   return (
     <footer className="foot torn-t">
       <div className="wrap fin">
-        <div><b>Zoomology</b> is part of Mostafa Khalifa’s AL Biology course.<br /><span className="hand2">Biology AL is hard yea? Well, not anymore.</span></div>
+        <div><b>Zoomology</b> by Mostafa Khalifa<Socials /></div>
         <a className="big" href={COURSE_URL} target="_blank" rel="noopener">Visit the full course</a>
       </div>
       <p className="wrap fine">Numbers are typical textbook values. Questions of the day are set by your teacher.</p>

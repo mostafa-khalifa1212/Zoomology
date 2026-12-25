@@ -13,7 +13,7 @@ const IC: Record<string, string> = {
   check: '<path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 export const BADGES = [
-  { id: 'first', n: 'First slide', d: 'Finish your first daily slide.', i: 'lens', c: '#1c1b18' },
+  { id: 'first', n: 'First game', d: 'Finish your first daily game.', i: 'lens', c: '#1c1b18' },
   { id: 'bull', n: 'Bullseye', d: 'Score 95+ on a single question.', i: 'target', c: '#ff5a0a' },
   { id: 'fast', n: 'Reflex arc', d: 'Score 80+ in under 5 seconds.', i: 'bolt', c: '#e8b82a' },
   { id: 'sharp', n: 'Pin-sharp', d: 'Score 50+ on every question in one slide.', i: 'eye', c: '#1f7f76' },

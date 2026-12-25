@@ -68,8 +68,6 @@ export function offBy(q: { scale: Scale; tol: number; answer: number; unit: stri
 export const fmtMag = (m: number) => (m < 1e3 ? '×' + Math.round(m) : m < 1e6 ? '×' + trim(m / 1e3) + 'k' : '×' + trim(m / 1e6) + 'M');
 export const magOf = (total: number, max: number) => 10 ** ((7 * total) / Math.max(1, max));
 
-export const blurOf = (p: number) => +(((100 - p) / 100) * 13).toFixed(1);
-
 /** Dates are plain YYYY-MM-DD strings from the server (already in the school's time zone). */
 export const dparse = (s: string) => {
   const [y, m, d] = s.split('-').map(Number);

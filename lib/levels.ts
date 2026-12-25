@@ -106,4 +106,14 @@ const DEFS: [string, string, () => string][] = [
 const cache: string[] = [];
 export const LEVELS = DEFS.map(([n, m]) => ({ n, m }));
 export const levelSvg = (i: number) => cache[i] || (cache[i] = DEFS[i][2]());
-export const levelIdx = (i: number, n: number) => (n <= 1 ? 0 : Math.round((i * 6) / (n - 1)));
+
+/** The objective lenses on the turret, with colour bands like the ones on real objectives. */
+export const LENS = [
+  { s: '×10', c: '#d9412f' }, { s: '×100', c: '#eebd2b' }, { s: '×1k', c: '#2f9e5b' }, { s: '×10k', c: '#5bb3e6' },
+  { s: '×100k', c: '#2b4fd6' }, { s: '×1M', c: '#ffffff' }, { s: '×10M', c: '#ff5a0a' },
+];
+/** Points needed to reach each lens. */
+export const LENS_MIN = [0, 20, 35, 50, 62, 75, 95];
+export const reachOf = (points: number) => LENS_MIN.reduce((r, m, i) => (points >= m ? i : r), 0);
+/** Under 20 points the slide never comes into focus. */
+export const focusOf = (points: number) => (points >= 20 ? 0 : 6);

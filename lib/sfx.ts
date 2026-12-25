@@ -103,6 +103,18 @@ export const sfx = {
     tone(N(-12), 0, 0.22, { type: 'square', gain: 0.07 });
     tone(N(-13), 0.18, 0.4, { type: 'square', gain: 0.07, slide: 0.95 });
   },
+  /** Any button: a soft, short tap, like a glass slide touching the stage. */
+  tap() {
+    noise(0, 0.018, 0.16, 2600, 'bandpass');
+    tone(1180, 0, 0.05, { type: 'sine', gain: 0.045, slide: 0.72, attack: 0.002 });
+    tone(320, 0, 0.045, { type: 'triangle', gain: 0.06, slide: 0.7, attack: 0.002 });
+  },
+  /** An objective lens clicking into place. Higher lenses ring higher. */
+  lens(i: number, last: boolean) {
+    noise(0, 0.03, 0.22, 1900, 'bandpass');
+    tone(210, 0, 0.06, { type: 'square', gain: 0.05, slide: 0.6, attack: 0.002 });
+    tone(N([-12, -8, -5, 0, 4, 7, 12][i] ?? 0), 0.01, last ? 0.5 : 0.16, { type: 'triangle', gain: last ? 0.15 : 0.09 });
+  },
   pop() { tone(660, 0, 0.08, { type: 'sine', gain: 0.12, slide: 1.6 }); },
 };
 

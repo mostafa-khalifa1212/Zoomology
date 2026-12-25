@@ -2,13 +2,15 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth';
 import Confetti from '@/components/Confetti';
+import ClickSound from '@/components/ClickSound';
 
 export const metadata: Metadata = {
-  title: 'Zoomology · daily biology numbers game',
-  description: 'Seven biology numbers a day. Guess as close as you can and bring the microscope slide into focus. By Mostafa Khalifa.',
+  metadataBase: new URL('https://zoomology.vercel.app'),
+  title: 'Zoomology · the daily biology guessing game',
+  description: 'Seven biology questions a day, and every answer is a number. The closer you guess, the deeper the microscope zooms. Free, no account needed. By Mostafa Khalifa.',
   openGraph: {
-    title: 'Zoomology · daily biology numbers game',
-    description: 'Seven biology numbers a day. How far can you zoom?',
+    title: 'Zoomology · the daily biology guessing game',
+    description: 'Guess the number. The closer you are, the deeper you zoom.',
     type: 'website',
   },
 };
@@ -30,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           {children}
           <Confetti />
+          <ClickSound />
         </AuthProvider>
       </body>
     </html>

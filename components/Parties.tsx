@@ -104,14 +104,14 @@ export function MyParties() {
   return (
     <section>
       <div className="sec-h">
-        <h2 className="scrib">Your parties</h2>
+        <h2 className="scrib s2">Your parties</h2>
         <button className="pill" onClick={() => setCreating(true)}>+ Start a party</button>
       </div>
       {err && <p className="err">{err}</p>}
       {boards === null ? <p className="muted">Loading…</p> : boards.length === 0 ? (
         <div className="empty">
-          <p style={{ margin: '0 0 12px' }}>Play against your friends. Start a party, share the link, and see everyone’s scores here every day.</p>
-          <button className="big alt" onClick={() => setCreating(true)}>Start a party</button>
+          <p style={{ margin: '0 0 12px' }}>A party is a private scoreboard for you and your friends. Start one, share the link, and everyone’s daily scores show up here.</p>
+          <button className="big" onClick={() => setCreating(true)}>Start a party</button>
         </div>
       ) : boards.map((b) => (
         <div key={b.id} className="party card paper">

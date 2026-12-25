@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import { nice } from '@/lib/num';
 
 export type OverviewData = {
@@ -6,9 +7,20 @@ export type OverviewData = {
   players_7d: number; signed_in_players: number; parties: number; questions_on: number; qotd_scheduled_ahead: number; next_empty_qotd: string | null;
 };
 
+function QotdLink() {
+  const [ok, setOk] = useState(false);
+  const url = window.location.origin + '/qotd';
+  return (
+    <div className="nudge" style={{ margin: '0 0 24px' }}>
+      <span>Question-of-the-day link for your students: <a href="/qotd">{url.replace(/^https?:\/\//, '')}</a></span>
+      <button className="mini" onClick={() => navigator.clipboard.writeText(url).then(() => setOk(true), () => {})}>{ok ? 'Copied' : 'Copy link'}</button>
+    </div>
+  );
+}
+
 export default function Overview({ data, go }: { data: OverviewData; go: (t: 'qotd' | 'bank' | 'days' | 'set') => void }) {
   const s: [string, string | number][] = [
-    ['Started today’s slide', data.started_today],
+    ['Started today’s game', data.started_today],
     ['Finished it', data.finished_today],
     ['Average score today', data.avg_today ?? '—'],
     ['Answered today’s QOTD', data.qotd_today],
@@ -28,13 +40,14 @@ export default function Overview({ data, go }: { data: OverviewData; go: (t: 'qo
           <button className="mini" onClick={() => go('qotd')}>Set more</button>
         </p>
       )}
+      <QotdLink />
       <div className="stats">{s.map(([l, v]) => <div key={l} className="stat"><b>{v}</b><span>{l}</span></div>)}</div>
       <div className="card paper" style={{ marginTop: 28 }}>
         <h2 style={{ fontSize: 24, marginBottom: 8 }}>How it works</h2>
         <ul style={{ margin: 0, paddingLeft: 20 }}>
           <li><b>Question of the day</b>: write one MCQ per day, or paste a whole batch from a spreadsheet. Each wrong option can have a one-line “why it’s wrong”.</li>
-          <li><b>Number questions</b>: the bank the daily slide draws from. Pin a question to a date to force it into that day’s slide.</li>
-          <li><b>Daily sets</b>: preview what any day’s slide will contain. A day’s set is locked as soon as someone plays it.</li>
+          <li><b>Number questions</b>: the bank the daily game draws from. Pin a question to a date to force it into that day’s game.</li>
+          <li><b>Daily sets</b>: preview what any day’s game will contain. A day’s set is locked as soon as someone plays it.</li>
           <li>This page isn’t linked anywhere in the student site. Only Google accounts on the teacher list can use it.</li>
         </ul>
       </div>

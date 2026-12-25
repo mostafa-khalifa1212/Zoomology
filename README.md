@@ -2,8 +2,8 @@
 
 A daily biology numbers game by Mostafa Khalifa. Seven numbers a day, 25 seconds each: the closer the guess, the sharper the microscope slide.
 
-- **Daily slide** — 7 (or 5) number questions, scored on the server so nobody can peek at answers.
-- **Question of the day** — a CAIE-style MCQ with an optional diagram, a one-line explanation, and a "why it's wrong" note for every wrong option.
+- **Daily game** — 7 (or 5) number questions, scored on the server so nobody can peek at answers. The score decides how many objective lenses the microscope climbs through.
+- **Question of the day** — has its own link, `/qotd`, so students can skip the number game. A CAIE-style MCQ with an optional diagram, a one-line explanation, and a "why it's wrong" note for every wrong option.
 - **Parties** — make a party, share the link, friends type a name to join (no account). Every party you're in shows on the home screen with today's results.
 - **Guest or Google login** — everyone starts as a guest saved on their device; signing in with Google moves their progress into their account so it follows them anywhere.
 - **Archive**, streaks, badges, sounds, screen shake and confetti.
@@ -45,6 +45,15 @@ Built with Next.js (hosted on Vercel) and Supabase (database + logins). Both hav
 In Supabase **Authentication → URL Configuration**:
 - **Site URL**: your Vercel link, e.g. `https://zoomology.vercel.app`
 - **Redirect URLs**: add `https://zoomology.vercel.app/**` (and `http://localhost:3000/**` if you'll run it on your computer)
+
+### 5. Daily emails (optional)
+Sends signed-in students an email when the question of the day is up, from your own Gmail (free, about 500 emails a day).
+1. If your database was made before 26 Dec 2026, run [`supabase/update-2026-12-26.sql`](supabase/update-2026-12-26.sql) in the SQL Editor.
+2. Turn on 2-Step Verification for the Gmail account, then create an app password at <https://myaccount.google.com/apppasswords>.
+3. In Vercel, add the environment variables `GMAIL_USER` and `GMAIL_APP_PASSWORD`, then redeploy.
+4. In `/admin` → **Settings** → **Daily emails**: press **Send me a test**, then switch it on and pick the time.
+
+If your site moves to a new address, run `update public.email_config set site_url = 'https://your-new-address';` in Supabase so the links follow it.
 
 Done! Open your site, then go to `/admin` and sign in with your teacher Gmail.
 

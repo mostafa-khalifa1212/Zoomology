@@ -100,7 +100,7 @@ export default function PartyPage() {
               </div>
             )}
             <div className="card paper"><BoardRows b={board} mode={mode} onKick={board.is_owner ? setKick : undefined} /></div>
-            <div className="ctas" style={{ marginTop: 28 }}><Link className="big" href="/play">Play today’s slide</Link><Link className="pill" href="/">Home</Link></div>
+            <div className="ctas" style={{ marginTop: 28 }}><Link className="big" href="/play">Play today’s game</Link><Link className="pill" href="/">Home</Link></div>
           </>
         )}
       </main>
