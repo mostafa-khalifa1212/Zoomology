@@ -78,7 +78,7 @@ export default function Game() {
     const g = parseNum(guess);
     if (!timeout && !isFinite(g)) { shake(document.getElementById('inrow'), 'soft'); setNetErr('Type a number first'); return; }
     const t0 = Number(localStorage.getItem(t0Key)) || Date.now();
-    pending.current = { g: isFinite(g) ? g : null, ms: Date.now() - t0 };
+    pending.current = { g: isFinite(g) ? g : null, ms: Math.min(Date.now() - t0, (data.secs || 25) * 1000) };
     if (timeout) sfx.timeUp(); else sfx.lock();
     setPhase('checking');
     await submit();
@@ -137,6 +137,7 @@ export default function Game() {
     if (!t0) { t0 = Date.now(); localStorage.setItem(t0Key, String(t0)); }
     const T = (data.secs || 25) * 1000;
     lastTick.current = -1;
+    let iv: ReturnType<typeof setInterval> | undefined; // declared first: upd() can run out of time on its very first call
     const upd = () => {
       const l = Math.max(0, T - (Date.now() - t0));
       const s = Math.ceil(l / 1000);
@@ -144,8 +145,8 @@ export default function Game() {
       if (s !== lastTick.current && l > 0) { if (lastTick.current !== -1) sfx.tick(s <= 5); lastTick.current = s; }
       if (l <= 0) { clearInterval(iv); lock(true); }
     };
+    iv = setInterval(upd, 100);
     upd();
-    const iv = setInterval(upd, 100);
     setTimeout(() => input.current?.focus({ preventScroll: true }), 250);
     return () => clearInterval(iv);
   }, [data?.d, idx, phase, lock]); // eslint-disable-line react-hooks/exhaustive-deps

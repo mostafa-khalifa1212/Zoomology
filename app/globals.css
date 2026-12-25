@@ -339,6 +339,7 @@ label.lbl { display: block; font-weight: 700; margin: 14px 0 6px; }
 .why { background: var(--note); border-left: 5px solid var(--or); border-radius: 2px; padding: 14px 18px; margin: 0 0 20px; font-size: 17px; }
 .why b { display: block; font: 700 26px/1 var(--hand); color: var(--eo); margin-bottom: 4px; }
 .archbar { background: #1c1b18; color: #fcf9f4; font-weight: 700; text-align: center; padding: 8px 16px; }
+.hdr + main > .archbar { padding-top: 32px; } /* clear the header's torn edge */
 
 /* effects */
 .shake-soft { animation: shk1 0.35s; }
