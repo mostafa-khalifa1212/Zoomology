@@ -407,7 +407,7 @@ label.lbl { display: block; font-weight: 700; margin: 16px 0 7px; }
 @media (max-width: 560px) { .rc { grid-template-columns: auto minmax(0, 1fr); } .rc em { display: none; } }
 
 /* ---------- modal: a sheet of paper dropped on the desk ---------- */
-.modal-bg { position: fixed; inset: 0; background: rgba(14, 10, 6, 0.62); z-index: 50; display: grid; place-items: center; padding: 34px 16px 20px; overscroll-behavior: contain; animation: fadein 0.25s ease-out; }
+.modal-bg { position: fixed; inset: 0; background: rgba(14, 10, 6, 0.62); z-index: 50; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 34px 16px 20px; overscroll-behavior: contain; animation: fadein 0.25s ease-out; }
 .modal { position: relative; display: flex; flex-direction: column; width: min(640px, 100%); max-height: 100%; box-shadow: 0 40px 90px -20px rgba(0, 0, 0, 0.6); outline: none; transform-origin: 50% 0; animation: sheetin 0.62s var(--out); } .modal::before { animation: tapein 0.3s 0.34s ease-out backwards; }
 .modal-h { display: flex; align-items: center; gap: 12px; padding: 28px 28px 18px; border-bottom: 1.5px dashed var(--line); } .modal-h h2 { font-size: clamp(36px, 4vw, 50px); } .x { margin-left: auto; width: 46px; padding: 0; font: 400 30px/1 var(--tx); flex: none; }
 .modal-b { padding: 22px 28px 30px; overflow: auto; overscroll-behavior: contain; }
