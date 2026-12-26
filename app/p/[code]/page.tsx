@@ -59,13 +59,13 @@ export default function PartyPage() {
   return (
     <>
       <Header />
-      <main className="wrap" style={{ paddingBlock: '44px 56px', maxWidth: 900 }}>
+      <main className="wrap" style={{ paddingBlock: '60px 72px', maxWidth: 900 }}>
         {info === undefined ? <p className="hand">Finding the party…</p> : info === null ? (
           <div className="card paper"><h1 style={{ fontSize: 36 }}>Party not found</h1><p>That invite link doesn’t match any party. Ask for a fresh link.</p><Link className="big" href="/">Go to Zoomology</Link></div>
         ) : !info.is_member ? (
           <div className="card paper tape">
             <p className="kicker">You’re invited</p>
-            <h1 style={{ fontSize: 'clamp(34px,5vw,52px)' }}>{info.name}</h1>
+            <h1 style={{ fontSize: 'clamp(44px,6.4vw,80px)' }}>{info.name}</h1>
             <p className="hand">{info.members} player{info.members === 1 ? '' : 's'} already in. Pick a name and you’re in, no account needed.</p>
             <form onSubmit={join} style={{ maxWidth: 420 }}>
               <label className="lbl" htmlFor="nm">Your name</label>
@@ -85,7 +85,7 @@ export default function PartyPage() {
               </div>
             )}
             <div className="sec-h">
-              <div><p className="kicker" style={{ marginBottom: 6 }}>Party</p><h1 style={{ fontSize: 'clamp(32px,5vw,50px)' }}>{board.name}</h1></div>
+              <div><p className="kicker" style={{ marginBottom: 6 }}>Party</p><h1 style={{ fontSize: 'clamp(44px,6.4vw,80px)' }}>{board.name}</h1></div>
               <div className="ctas"><ShareButton code={board.code} name={board.name} /><button className="mini" onClick={() => setSettings(true)}>Settings</button></div>
             </div>
             <div className="tabs" role="tablist">

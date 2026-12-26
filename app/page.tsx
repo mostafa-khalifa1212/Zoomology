@@ -1,19 +1,26 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useAuth } from '@/lib/auth';
-import { rpc } from '@/lib/supabase';
-import { LEVELS, LENS_MIN } from '@/lib/levels';
 import { unlockAudio } from '@/lib/sfx';
-import { MiniLens } from '@/components/Lens';
-import TryIt from '@/components/TryIt';
-import Socials from '@/components/Socials';
-import QotdCard from '@/components/QotdCard';
-import { MyParties } from '@/components/Parties';
+import { rpc } from '@/lib/supabase';
 import { Header, Footer, SetupNotice, COURSE_URL } from '@/components/Chrome';
+import Dive from '@/components/Dive';
+import Doodle from '@/components/Doodle';
+import { InkBox, Page, SheetBg, Stack, Words } from '@/components/Motion';
+import { MyParties } from '@/components/Parties';
+import QotdCard from '@/components/QotdCard';
+import Socials from '@/components/Socials';
+import TryIt from '@/components/TryIt';
+
+const ASK = ['How many times does your heart beat in a day?', 'How long is all the DNA in one cell?', 'How fast does a nerve impulse travel?', 'How many alveoli are in your lungs?', 'How many bones does a newborn have?', 'How many litres does a kidney filter in a day?'];
+const STEPS = [
+  ['card', 'Read it', 'Seven questions, new every day. The answer to every single one is a number.', -16],
+  ['pencil', 'Guess it', 'Type any number before the 25 seconds run out. Nobody knows them all, and a rough guess still scores.', 13],
+  ['scope', 'Zoom in', 'The closer you are, the stronger the lens you reach. Then you see the real answer, and why.', -11],
+] as const;
 
 type Daily = { d: string; num: number; secs: number; questions: unknown[]; attempts: unknown[]; result: { total: number; max: number } | null };
-const ink = (f: string) => ({ '--m': `url('/art/${f}.avif')` }) as React.CSSProperties;
 
 export default function Home() {
   const { ready, user, error, stats, version } = useAuth();
@@ -29,67 +36,79 @@ export default function Home() {
 
   const n = daily?.questions.length || 7;
   const done = daily?.attempts.length || 0;
-  let cta = 'Play today’s game', status = 'Takes about 3 minutes. No account needed.';
+  let cta = 'Play today’s game', status = 'takes 3 minutes, no account needed';
   if (dErr) status = dErr;
-  else if (daily?.result) { cta = 'See today’s result'; status = `You scored ${daily.result.total}/${daily.result.max} today. New questions at midnight.`; }
-  else if (daily && done) { cta = `Continue: question ${done + 1} of ${n}`; status = 'Your answers so far are saved.'; }
-  else if (stats?.streak) status = `You’re on a ${stats.streak}-day streak. Keep it alive!`;
+  else if (daily?.result) { cta = 'See today’s result'; status = `you scored ${daily.result.total}/${daily.result.max} today. New questions at midnight.`; }
+  else if (daily && done) { cta = `Continue: question ${done + 1} of ${n}`; status = 'your answers so far are saved'; }
+  else if (stats?.streak) status = `you’re on a ${stats.streak}-day streak. Keep it alive!`;
 
   return (
     <>
       <Header />
-      <section className="sheet torn-b">
-        <div className="wrap hero">
-          <div>
-            <p className="kicker">The free daily biology guessing game</p>
-            <h1>Guess the number.<br /><span className="circ">Zoom</span> into the cell.</h1>
-            <p className="lede">Every day you get {n} biology questions where <b>the answer is always a number</b>. Nobody knows them all, so guess! The closer you are, the deeper the microscope zooms.</p>
-            <div className="ctas">
-              <Link className="big alt" href="/play" onClick={unlockAudio}>{cta}</Link>
-              <Link className="pill" href="/qotd">Question of the day</Link>
+      <main>
+        <section className="hero sheet">
+          <SheetBg />
+          <div className="hero-t">
+            <span className="dash" aria-hidden="true" />
+            <Doodle name="phage" size={86} className="hd1" delay={500} />
+            <Doodle name="helix" size={72} className="hd2" delay={650} />
+            <p className="tagbox ibx" data-in><InkBox />the free daily biology guessing game</p>
+            <Words as="h1" d={120}>Guess the number. <br /><span className="circ">Zoom</span> into the cell.</Words>
+            <p className="lede rise" data-in style={{ '--d': '520ms' } as CSSProperties}>Every day you get {n} biology questions where the answer is always a number. The closer you guess, the deeper the microscope zooms.</p>
+            <div className="ctas rise" data-in style={{ '--d': '640ms' } as CSSProperties}>
+              <Link className="big" href="/play" onClick={unlockAudio}>{cta}</Link>
+              <Link className="linkish" href="/qotd">or the question of the day</Link>
             </div>
             <p className="statusline" role="status">{status}</p>
           </div>
           <TryIt />
-        </div>
-      </section>
-
-      <section className="wrap steps" aria-label="How it works">
-        <div className="step paper"><span className="ink" style={ink('chart')} /><h2>1. Read it</h2><p>“How many times does your heart beat in a day?” Seven of those, new every day.</p></div>
-        <div className="step paper"><span className="ink" style={ink('pencil')} /><h2>2. Guess it</h2><p>Type any number before the {daily?.secs || 25} seconds run out. A rough guess still scores.</p></div>
-        <div className="step paper"><span className="ink" style={ink('rocket')} /><h2>3. Zoom in</h2><p>Closer guesses reach stronger lenses. Then see the real answer and why.</p></div>
-      </section>
-
-      <div className="wrap today">
-        <section id="qotd">
-          <div className="sec-h"><h2 className="scrib">Question of the day</h2><Link className="pill ghost" href="/qotd#past">See past</Link></div>
-          <QotdCard />
         </section>
-        <MyParties />
-      </div>
 
-      <section className="band torn-t torn-b">
-        <div className="wrap">
-          <h2 className="scrib s2">The closer you guess, the deeper you zoom</h2>
-          <p className="sub">Every answer scores 0 to 100. Your score decides which lens the microscope climbs to.</p>
-          <div className="path">
-            {LEVELS.map((l, i) => <figure key={l.n}><MiniLens level={i} /><figcaption>{l.n}<small>{l.m}</small></figcaption><em>{i < 6 ? `${LENS_MIN[i]}–${LENS_MIN[i + 1] - 1}` : '95–100'} pts</em></figure>)}
+        <section className="ticker rip" aria-label="The kind of thing we ask">
+          <p><Doodle name="arrow" size={54} />things you’ll be asked to guess<Doodle name="arrow" size={54} style={{ scale: '-1 1' }} /></p>
+          <div className="tick">{[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{ASK.map((a) => [<b key={a} style={{ fontWeight: 400 }}>{a}</b>, <i key={a + 'i'} />])}</span>)}</div>
+        </section>
+
+        <section className="wrap sect cen" id="how">
+          <p className="kicker rise" data-in>how it works</p>
+          <Words>Three minutes. Seven guesses.</Words>
+          <div className="notes">
+            <Doodle name="loopR" size={104} className="n-ar l" delay={300} />
+            <Doodle name="arrow" size={92} className="n-ar r" delay={500} style={{ scale: '-1 1' }} />
+            {STEPS.map(([art, h, p, from], i) => (
+              <article key={h} className="note drop" data-in style={{ textAlign: 'left', '--d': `${i * 130}ms`, '--from': `${from}deg` } as CSSProperties}>
+                <span className="tapeb">0{i + 1}</span>
+                <Doodle name={art} size={168} delay={250 + i * 160} weight={3} />
+                <h3>{h}</h3>
+                <p>{p}</p>
+              </article>
+            ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="wrap teach">
-        <div>
-          <p className="kicker">Made by your teacher</p>
-          <h2 className="scrib s3">Mostafa Khalifa</h2>
-          <p className="hand">Biology AL is hard yea? Well, not anymore.</p>
-        </div>
-        <div>
-          <p>I teach AS and A2 Biology. Zoomology is a quick daily warm-up you can play against your friends.</p>
-          <Socials />
-          <a className="pill hot" href={COURSE_URL} target="_blank" rel="noopener">See my full course</a>
-        </div>
-      </section>
+        <Stack>
+          <Page label="question of the day" n="01" id="today">
+            <div className="sec-h"><Words>One exam-style question.</Words><Link className="pill" href="/qotd#past">See past ones</Link></div>
+            <QotdCard />
+          </Page>
+          <Page label="parties" n="02"><MyParties /></Page>
+        </Stack>
+
+        <Dive />
+
+        <section className="teach sheet">
+          <SheetBg />
+          <div className="photo drop" data-in style={{ '--from': '-22deg' } as CSSProperties}><img src="/logo-light.png" alt="" width={300} height={300} loading="lazy" /><p>@mostafakhalifaaa</p></div>
+          <div>
+            <p className="kicker">made by your teacher</p>
+            <Words>Mostafa Khalifa</Words>
+            <p className="hand">Biology AL is hard yea? Well, not anymore.</p>
+            <p className="sub">I teach AS and A2 Biology. Zoomology is a quick daily warm-up you can play against your friends.</p>
+            <Socials />
+            <a className="big" href={COURSE_URL} target="_blank" rel="noopener">See my full course</a>
+          </div>
+        </section>
+      </main>
       <Footer bare />
     </>
   );

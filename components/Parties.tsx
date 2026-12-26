@@ -6,6 +6,7 @@ import { rpc } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { tierOf, nice } from '@/lib/num';
 import { Modal } from './Chrome';
+import { Words } from './Motion';
 
 export type Member = { mid: string; name: string; me: boolean; total: number | null; max: number | null; squares: number[] | null; qotd: boolean | null; streak: number; week: number };
 export type Board = { id: string; code: string; name: string; d: string; today: string; is_owner: boolean; members: Member[] };
@@ -104,13 +105,13 @@ export function MyParties() {
   return (
     <section>
       <div className="sec-h">
-        <h2 className="scrib s2">Your parties</h2>
+        <Words>Your parties</Words>
         <button className="pill" onClick={() => setCreating(true)}>+ Start a party</button>
       </div>
       {err && <p className="err">{err}</p>}
       {boards === null ? <p className="muted">Loading…</p> : boards.length === 0 ? (
         <div className="empty">
-          <p style={{ margin: '0 0 12px' }}>A party is a private scoreboard for you and your friends. Start one, share the link, and everyone’s daily scores show up here.</p>
+          <p style={{ margin: '0 auto 18px', maxWidth: '46ch' }}>A party is a private scoreboard for you and your friends. Start one, share the link, and everyone’s daily scores show up here.</p>
           <button className="big" onClick={() => setCreating(true)}>Start a party</button>
         </div>
       ) : boards.map((b) => (

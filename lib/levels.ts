@@ -1,102 +1,105 @@
-// Hand-drawn microscope "slides" for each zoom level, as SVG strings.
-const rng = (seed: number) => () => {
-  seed |= 0;
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
-const f1 = (v: number) => v.toFixed(1);
-const wrap = (inner: string, bg: string) =>
-  `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="200" fill="${bg}"/>${inner}</svg>`;
+// The seven microscope views, drawn like a biology student's specimen drawings: ink on cream, stained orange.
+import { brush, curve, dots, hatch, poly, ring, rng, spin, type P } from './ink';
+
+const INK = '#16120e', OR = '#ff5a0a', WASH = '#ffc7a3', PALE = '#ece2d4', FIELD = '#f8f2e8';
+const fill = (d: string, c = INK, o = 1) => `<path d="${d}" fill="${c}"${o < 1 ? ` opacity="${o}"` : ''}/>`;
+const wrap = (inner: string) => `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="200" fill="${FIELD}"/>${inner}</svg>`;
+const blob = (x: number, y: number, r: number, ry: number, seed: number, k = 0.08, n = 12): P[] => { const q = rng(seed); return ring(x, y, r, ry, q() * 6, n).map(([a, b]) => { const j = 1 + (q() - 0.5) * 2 * k; return [x + (a - x) * j, y + (b - y) * j]; }); };
+const loop = (p: P[], w: number, seed: number, amp = 0.7) => brush(curve(p, Math.min(4, Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) / 3), true), w, seed, amp);
+const line = (p: P[], w: number, seed: number, amp = 0.7) => brush(curve(p, 4), w, seed, amp);
+const area = (p: P[]) => poly(curve(p, 5, true));
 
 function tissue() {
-  const r = rng(11), F = ['#f59fc0', '#ee88b2', '#f8b9d0', '#f2a6c7'];
-  let s = '';
-  for (let i = 0; i < 81; i++) {
-    const row = (i / 9) | 0, x = (i % 9) * 25 + r() * 12 - 8 + (row % 2) * 12, y = row * 25 + r() * 10 - 6;
-    const rx = 12 + r() * 5, ry = 10 + r() * 4, a = r() * 180;
-    s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rx)}" ry="${f1(ry)}" transform="rotate(${a | 0} ${f1(x)} ${f1(y)})" fill="${F[i % 4]}" stroke="#c9548a" stroke-width="1.4"/><circle cx="${f1(x + r() * 4 - 2)}" cy="${f1(y + r() * 4 - 2)}" r="${f1(3.4 + r() * 2.6)}" fill="#4b2a92"/>`;
+  const r = rng(8), C = 9, R = 9, V: P[][] = [];
+  for (let j = 0; j <= R * 2 + 2; j++) { V.push([]); for (let i = 0; i <= C + 1; i++) V[j].push([i * 27 - 24 + (((j >> 1) + (j & 1)) & 1 ? 13.5 : 0) + r() * 8 - 4, (j >> 1) * 23 + (j & 1 ? 8 : 0) - 20 + r() * 6 - 3]); }
+  let ink = '', wash = '', nuc = '', st = '', k = 0;
+  for (let j = 0; j < R * 2; j++) for (let i = 0; i <= C; i++) {
+    const a = V[j][i];
+    if (j & 1) { ink += line([a, V[j + 1][i]], 2, k++, 0.8); }
+    else { const odd = ((j >> 1) & 1) === 1; ink += line([a, V[j + 1][i]], 2, k++, 0.8); const o = V[j + 1][odd ? i + 1 : i - 1]; if (o) ink += line([a, o], 2, k++, 0.8); }
   }
-  s += `<path d="M-10 150C40 118 100 176 210 126" stroke="#fbe1ea" stroke-width="26" fill="none"/>`;
-  for (let k = 0; k < 9; k++) {
-    const t = k / 8, x = -5 + t * 210, y = 150 - 32 * t + Math.sin(t * 6) * 12;
-    s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="7" ry="5" fill="#e33c5c" stroke="#a81f3d" stroke-width="1.2"/>`;
+  for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) {
+    const odd = j & 1, x = i * 27 - 24 + (odd ? 13.5 : 0) + r() * 4 - 2, y = j * 23 - 20 + 15 + r() * 3, hot = r() < 0.26;
+    if (hot) wash += area(blob(x, y, 13, 13, i * 31 + j, 0.07, 6));
+    nuc += loop(blob(x, y, 3.8, 3.2, i + j * 9, 0.1, 6), 1.5, k++, 0.3);
+    st += dots(5, i * 7 + j, (q) => [x + (q() - 0.5) * 18, y + (q() - 0.5) * 18, 0.45 + q() * 0.45]);
   }
-  return wrap(s, '#fbd3e1');
+  return wrap(fill(wash, OR, 0.8) + fill(ink) + fill(nuc) + fill(st, INK, 0.7));
+}
+
+function mito(x: number, y: number, a: number, s: number, seed: number) {
+  const o = spin(ring(x, y, 17 * s, 9 * s), a, x, y), c = spin([[x - 12 * s, y + 3 * s], [x - 9 * s, y - 5 * s], [x - 6 * s, y + 5 * s], [x - 2 * s, y - 5 * s], [x + 2 * s, y + 5 * s], [x + 6 * s, y - 5 * s], [x + 9 * s, y + 4 * s], [x + 12 * s, y - 2 * s]], a, x, y);
+  return fill(area(o), WASH) + fill(loop(o, 2.2, seed) + line(c, 1.5, seed + 1, 0.4));
 }
 function cell() {
-  let s = `<ellipse cx="100" cy="100" rx="94" ry="82" fill="#f8c4d7" stroke="#b8407a" stroke-width="4"/>`;
-  for (let k = 0; k < 3; k++) s += `<circle cx="96" cy="98" r="${42 + k * 8}" fill="none" stroke="#c35d9d" stroke-width="3" stroke-dasharray="20 9" opacity=".65"/>`;
-  s += `<circle cx="96" cy="98" r="32" fill="#6c47c9" stroke="#3b1f8f" stroke-width="4"/><circle cx="104" cy="91" r="10" fill="#2c1470"/>`;
-  for (const [x, y, a] of [[152, 62, 20], [42, 138, -30], [150, 146, 60], [56, 52, -55]])
-    s += `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="18" ry="9.5" fill="#ff8b5e" stroke="#c4502a" stroke-width="2.5"/><path d="M-11 0l3-6 3 12 3-12 3 12 3-12 3 6" fill="none" stroke="#c4502a" stroke-width="1.8"/></g>`;
-  for (const [x, y, r] of [[128, 36, 5], [30, 96, 4], [118, 168, 6], [172, 102, 4], [78, 168, 4.5], [160, 124, 3.5]])
-    s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff3a6" stroke="#b8407a" stroke-width="1.5"/>`;
-  return wrap(s, '#ffe6ef');
+  const m = blob(100, 100, 92, 84, 4, 0.045, 14), q = rng(3);
+  let s = fill(area(m), '#fffaf2') + fill(loop(m, 4.4, 1, 1.4) + loop(m.map(([x, y]) => [100 + (x - 100) * 0.95, 100 + (y - 100) * 0.945]), 1.3, 2, 0.8));
+  let er = '';
+  for (let k = 0; k < 4; k++) { const R = 46 + k * 7, a0 = 1.9 + q() * 0.3, a1 = 4.3 - q() * 0.4; er += line(Array.from({ length: 8 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / 7; return [88 + R * Math.cos(a), 98 + R * 0.95 * Math.sin(a)] as P; }), 1.9, 20 + k, 1.3); }
+  s += fill(er) + fill(dots(46, 6, (r) => { const a = 1.9 + r() * 2.3, R = 43 + ((r() * 4) | 0) * 7 + r() * 2; return [88 + R * Math.cos(a), 98 + R * 0.95 * Math.sin(a), 1]; }));
+  const n = blob(92, 98, 33, 32, 9, 0.03);
+  s += fill(area(n), OR) + fill(loop(n, 3, 5, 0.8) + hatch(92, 98, 31, 30, 5, 0.1, 40, 1.3)) + fill(area(ring(99, 90, 9.5)), INK);
+  s += mito(150, 62, 24, 1, 61) + mito(44, 146, -32, 0.9, 63) + mito(146, 144, 58, 1.05, 65) + mito(62, 38, -18, 0.85, 67);
+  for (let k = 0; k < 4; k++) s += fill(line([[140 + k * 5, 82 + k * 3], [150 + k * 5, 96], [141 + k * 5, 112 - k * 2]], 2.2, 80 + k, 0.8));
+  s += fill([[171, 104, 3.6], [112, 166, 5], [92, 172, 3], [122, 30, 4], [30, 112, 3.6], [172, 120, 2.6]].map(([x, y, r], i) => loop(ring(x, y, r, r, 0, 6), 1.5, 90 + i, 0.3)).join(''));
+  return wrap(s + fill(dots(110, 12, (r) => { const a = r() * 6.3, R = 40 + r() * 42; return [100 + R * Math.cos(a), 100 + R * 0.9 * Math.sin(a), 0.4 + r() * 0.6]; }), INK, 0.6));
 }
 function nucleus() {
-  const r = rng(5);
-  let s = `<circle cx="100" cy="100" r="88" fill="#8a66db" stroke="#3b1f8f" stroke-width="5"/><circle cx="100" cy="100" r="80" fill="none" stroke="#3b1f8f" stroke-width="2.5"/>`;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    s += `<circle cx="${f1(100 + 84 * Math.cos(a))}" cy="${f1(100 + 84 * Math.sin(a))}" r="4.2" fill="#ffd6e5"/>`;
-  }
-  for (let i = 0; i < 46; i++) {
-    const a = r() * 6.283, d = Math.sqrt(r()) * 68;
-    s += `<circle cx="${f1(100 + d * Math.cos(a))}" cy="${f1(100 + d * Math.sin(a))}" r="${f1(2 + r() * 6)}" fill="#3f2186" opacity="${(0.45 + r() * 0.5).toFixed(2)}"/>`;
-  }
-  return wrap(s + `<circle cx="114" cy="86" r="21" fill="#25105f"/>`, '#f4b3cc');
+  const q = rng(5), o = blob(100, 100, 87, 86, 3, 0.02, 14), inn = o.map(([x, y]) => [100 + (x - 100) * 0.92, 100 + (y - 100) * 0.92] as P);
+  let s = fill(area(o), WASH) + fill(area(inn), '#fff6ea') + fill(loop(o, 3.4, 1, 1) + loop(inn, 2.4, 2, 0.9));
+  for (let i = 0; i < 15; i++) { const a = (i / 15) * 6.283 + 0.1, x = 100 + 83.5 * Math.cos(a), y = 100 + 82.5 * Math.sin(a); s += fill(area(ring(x, y, 5.4, 5.4, 0, 6)), FIELD) + fill(loop(ring(x, y, 4.6, 4.6, 0, 6), 1.6, 20 + i, 0.3)); }
+  let c = '';
+  for (let k = 0; k < 24; k++) { let a = q() * 6.283; const d = Math.sqrt(q()) * 60; let x = 100 + d * Math.cos(a), y = 100 + d * Math.sin(a); const p: P[] = [[x, y]]; for (let j = 0; j < 7; j++) { a += (q() - 0.5) * 2.6; x += 11 * Math.cos(a); y += 11 * Math.sin(a); const R = Math.hypot(x - 100, y - 100); if (R > 68) { x = 100 + ((x - 100) * 66) / R; y = 100 + ((y - 100) * 66) / R; a += 2; } p.push([x, y]); } c += line(p, 1.8 + q() * 1.6, 50 + k, 0.9); }
+  const n = blob(116, 86, 22, 21, 8, 0.05);
+  return wrap(s + fill(c, INK, 0.86) + fill(area(n), OR) + fill(loop(n, 2.8, 6, 0.9) + hatch(116, 86, 20, 19, 4.4, 0, 70, 1.3)) + fill(dots(90, 4, (r) => { const a = r() * 6.3, R = Math.sqrt(r()) * 74; return [100 + R * Math.cos(a), 100 + R * Math.sin(a), 0.5 + r() * 0.8]; }), INK, 0.7));
 }
 function chromosome() {
-  const arm = (a: number) =>
-    `<g transform="rotate(${a} 100 100)"><rect x="85" y="12" width="30" height="176" rx="15" fill="#4b2a92"/>${[34, 50, 64, 82, 116, 134, 150, 166]
-      .map((y, i) => `<rect x="85" y="${y}" width="30" height="${i % 2 ? 5 : 8}" fill="#a184f2"/>`)
-      .join('')}</g>`;
-  return wrap(arm(-24) + arm(24) + `<ellipse cx="100" cy="100" rx="14" ry="9" fill="#25105f"/>`, '#fde3ec');
+  let s = '';
+  const arm = (d: number, seed: number) => {
+    const L: P[] = [[84, 24], [92, 12], [108, 12], [116, 24], [115, 60], [108, 92], [108, 108], [116, 142], [117, 176], [108, 188], [92, 188], [83, 176], [85, 142], [92, 108], [92, 92], [85, 60]];
+    const p = spin(L, d, 100, 100); let b = '';
+    for (const [y, h] of [[30, 7], [46, 4], [58, 9], [76, 4], [122, 4], [134, 9], [152, 5], [166, 8]]) b += poly(curve(spin([[86, y], [100, y + 2], [114, y], [114, y + h], [100, y + h + 2], [86, y + h]], d, 100, 100), 5, true));
+    let c = ''; for (let k = 0; k < 11; k++) { const y = 20 + k * 16; if (Math.abs(y - 100) > 16) c += line(spin([[106, y], [114, y + 7]], d, 100, 100), 1.4, seed + k, 0.4); }
+    return fill(area(p), '#fff8ee') + fill(b, OR, 0.92) + fill(loop(p, 3.4, seed, 1.1) + c);
+  };
+  s += arm(-25, 11) + arm(25, 41) + fill(area(blob(100, 100, 14, 10, 3)), INK);
+  return wrap(fill(dots(260, 9, (r) => { const x = r() * 200, y = r() * 200; return [x, y, 0.4 + r() * 0.9]; }), INK, 0.35) + s);
 }
 function helix() {
-  const P = [['#ff4f8b', '#f2e600'], ['#2fa8ff', '#a98bff']];
-  let a = '', b = '', g = '';
-  for (let x = -10; x <= 210; x += 4) {
-    a += (x < -9 ? 'M' : 'L') + x + ' ' + f1(100 + 46 * Math.sin(x / 22));
-    b += (x < -9 ? 'M' : 'L') + x + ' ' + f1(100 - 46 * Math.sin(x / 22));
-  }
-  let i = 0;
-  for (let x = 2; x <= 200; x += 11) {
-    const y1 = 100 + 46 * Math.sin(x / 22), y2 = 100 - 46 * Math.sin(x / 22), c = P[i++ % 2], f = i % 3 ? c : [c[1], c[0]];
-    g += `<line x1="${x}" y1="${f1(y1)}" x2="${x}" y2="100" stroke="${f[0]}" stroke-width="5"/><line x1="${x}" y1="100" x2="${x}" y2="${f1(y2)}" stroke="${f[1]}" stroke-width="5"/>`;
-  }
-  return wrap(g + `<path d="${a}" fill="none" stroke="#ff9fc0" stroke-width="9" stroke-linecap="round"/><path d="${b}" fill="none" stroke="#c9b8ff" stroke-width="9" stroke-linecap="round"/>`, '#1c0d38');
+  // drawn along x, then tilted
+  const A = (x: number) => 100 + 44 * Math.sin(x / 21), B = (x: number) => 100 - 44 * Math.sin(x / 21), T = (p: P[]) => spin(p, -28, 100, 100);
+  const rib = (F: (x: number) => number, a: number, b: number): P[] => { const o: P[] = []; for (let x = a; x <= b; x += 4) o.push([x, F(x)]); return o; };
+  const band = (F: (x: number) => number, a: number, b: number, c: string, seed: number) => { const t = rib(F, a, b), e = t.map(([x, y]) => [x + 9, y + 1] as P); return fill(poly(T([...t, ...[...e].reverse()])), c) + fill(brush(T(t), 2.4, seed, 0.5) + brush(T(e), 2, seed + 1, 0.5)); };
+  let g = '', back = '', front = '', k = 0;
+  for (let x = -36; x < 240; x += 9.4) { const y1 = A(x), y2 = B(x); if (Math.abs(y1 - y2) > 12) { const m = (y1 + y2) / 2 + (k % 3 - 1) * 3; g += fill(brush(curve(T([[x + 4, y1], [x + 4, m]]), 5), 4.4, 100 + k, 0.4), k % 2 ? OR : INK) + fill(brush(curve(T([[x + 4, m], [x + 4, y2]]), 5), 4.4, 200 + k, 0.4), k % 2 ? INK : OR); } k++; }
+  const h = Math.PI * 21; // half a turn
+  for (let i = -1; i < 5; i++) { const a = i * h - h / 2, b = a + h; const up = i & 1; back += band(up ? A : B, a, b, PALE, 300 + i * 4); front += band(up ? B : A, a, b, '#fffaf2', 340 + i * 4); }
+  return wrap(fill(dots(160, 2, (r) => [r() * 200, r() * 200, 0.4 + r() * 0.7]), INK, 0.35) + back + g + front);
 }
 function bases() {
-  const P = [['A', 'T'], ['G', 'C'], ['T', 'A'], ['C', 'G'], ['A', 'T'], ['G', 'C']];
-  const C: Record<string, string> = { A: '#ff4f8b', T: '#f2e600', G: '#2fa8ff', C: '#a98bff' };
-  let s = `<rect x="32" y="-5" width="16" height="210" rx="8" fill="#3b1f8f"/><rect x="152" y="-5" width="16" height="210" rx="8" fill="#3b1f8f"/>`;
-  P.forEach(([l, r], i) => {
-    const y = 12 + i * 31;
-    s += `<rect x="48" y="${y}" width="49" height="22" rx="6" fill="${C[l]}"/><rect x="103" y="${y}" width="49" height="22" rx="6" fill="${C[r]}"/><path d="M97 ${y + 7}h6M97 ${y + 15}h6" stroke="#1c1b18" stroke-width="2" stroke-dasharray="2 1"/><text x="72" y="${y + 16}" text-anchor="middle" font-family="Georgia,serif" font-weight="800" font-size="14" fill="#1c1b18">${l}</text><text x="128" y="${y + 16}" text-anchor="middle" font-family="Georgia,serif" font-weight="800" font-size="14" fill="#1c1b18">${r}</text>`;
+  const L: [string, string][] = [['A', 'T'], ['G', 'C'], ['T', 'A'], ['C', 'G'], ['A', 'T'], ['G', 'C']];
+  let s = '';
+  for (const [x, k] of [[24, 1], [176, 2]]) s += fill(poly(curve([[x - 8, -8], [x - 6, 60], [x - 9, 140], [x - 7, 208], [x + 7, 208], [x + 9, 140], [x + 6, 60], [x + 8, -8]], 6, true)), PALE) + fill(line([[x - 8, -8], [x - 6, 60], [x - 9, 140], [x - 7, 208]], 3, k, 1) + line([[x + 8, -8], [x + 6, 60], [x + 9, 140], [x + 7, 208]], 3, k + 5, 1));
+  L.forEach(([a, b], i) => {
+    const y = 6 + i * 33, big = (c: string) => c === 'A' || c === 'G', mid = big(a) ? 110 : 90;
+    const side = (c: string, x0: number, x1: number, seed: number) => { const e = x1 > x0 ? 1 : -1, p: P[] = [[x0, y + 1], [x1 - 6 * e, y], [x1, y + 6], [x1 - (big(c) ? 7 : -1) * e, y + 12], [x1, y + 18], [x1 - 6 * e, y + 24], [x0, y + 23]], o = big(c) ? OR : '#fffaf2';
+      const edge = p.flatMap((q, j) => (j < p.length - 1 ? [brush(curve([q, p[j + 1]], 4), 2.3, seed + j, 0.5)] : [])).join('');
+      return fill(poly(p), o) + fill(edge) + `<text x="${(x0 + x1) / 2 - 2 * e}" y="${y + 19.5}" text-anchor="middle" font-family="var(--hand)" font-size="22" fill="${INK}">${c}</text>`; };
+    s += side(a, 32, mid - 5, 10 + i * 20) + side(b, 168, mid + 5, 20 + i * 20);
+    for (const t of a === 'A' || a === 'T' ? [7, 17] : [4.5, 12, 19.5]) s += fill(dots(3, i, () => null) + brush(curve([[mid - 5.5, y + t], [mid - 1.5, y + t]], 2), 1.8, i, 0.1) + brush(curve([[mid + 1.5, y + t], [mid + 5.5, y + t]], 2), 1.8, i, 0.1));
   });
-  return wrap(s, '#fff0f6');
+  return wrap(s);
 }
 function atoms() {
-  const H: number[][] = [];
-  for (let k = 0; k < 6; k++) {
-    const a = ((30 + 60 * k) * Math.PI) / 180;
-    H.push([80 + 34 * Math.cos(a), 108 + 34 * Math.sin(a)]);
-  }
-  const A = H[5], B = H[0];
-  const pts = [...H, [A[0] + 32.3, A[1] - 10.5], [A[0] + 52.3, B[1] - 17], [B[0] + 32.3, B[1] + 10.5], [H[4][0], H[4][1] - 30], [H[4][0] - 16, H[4][1] - 46], [H[4][0] + 16, H[4][1] - 46]];
-  const bonds = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [5, 6], [6, 7], [7, 8], [8, 0], [4, 9], [9, 10], [9, 11]];
-  const col = ['#3d3550', '#2f6bff', '#3d3550', '#2f6bff', '#3d3550', '#3d3550', '#2f6bff', '#3d3550', '#2f6bff', '#2f6bff', '#f2f0f7', '#f2f0f7'];
-  let s = bonds.map(([i, j]) => `<line x1="${f1(pts[i][0])}" y1="${f1(pts[i][1])}" x2="${f1(pts[j][0])}" y2="${f1(pts[j][1])}" stroke="#d9cdf5" stroke-width="5" stroke-linecap="round"/>`).join('');
-  s += pts
-    .map((p, i) => {
-      const r = i > 9 ? 7 : 11;
-      return `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${col[i]}" stroke="#0e0620" stroke-width="2"/><circle cx="${f1(p[0] - r * 0.35)}" cy="${f1(p[1] - r * 0.35)}" r="${f1(r * 0.3)}" fill="#fff" opacity=".55"/>`;
-    })
-    .join('');
-  return wrap(s, '#160a29');
+  // adenine: six-ring plus five-ring, nitrogens stained
+  const H: P[] = ring(80, 112, 33, 33, Math.PI / 6, 6), A = H[5], B = H[0];
+  const pts: P[] = [...H, [A[0] + 31, A[1] - 10], [A[0] + 50, (A[1] + B[1]) / 2], [B[0] + 31, B[1] + 10], [H[4][0], H[4][1] - 32], [H[4][0] - 19, H[4][1] - 47], [H[4][0] + 19, H[4][1] - 47]];
+  const E = ['C', 'N', 'C', 'N', 'C', 'C', 'N', 'C', 'N', 'N', 'H', 'H'], dbl = new Set(['0-5', '1-2', '3-4', '6-7']);
+  const bonds = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [0, 5], [5, 6], [6, 7], [7, 8], [8, 0], [4, 9], [9, 10], [9, 11]];
+  let s = fill(dots(200, 21, (r) => [r() * 200, r() * 200, 0.4 + r() * 0.8]), INK, 0.35);
+  bonds.forEach(([i, j], k) => { const p = pts[i], q = pts[j], l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (-(q[1] - p[1]) / l) * 3, ny = ((q[0] - p[0]) / l) * 3; s += dbl.has(`${i}-${j}`) ? fill(brush(curve([[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny]], 4), 2.6, k, 0.4) + brush(curve([[p[0] - nx, p[1] - ny], [q[0] - nx, q[1] - ny]], 4), 2.6, k + 40, 0.4)) : fill(brush(curve([p, q], 4), 3.4, k, 0.5)); });
+  pts.forEach((p, i) => { const R = E[i] === 'H' ? 8.5 : 12.5, o = blob(p[0], p[1], R, R, i + 3, 0.03, 8); s += fill(area(o), E[i] === 'N' ? OR : E[i] === 'H' ? '#fffaf2' : PALE) + fill(loop(o, 2.5, 60 + i, 0.5) + hatch(p[0], p[1], R - 1.5, R - 1.5, 3.4, 0.3, 80 + i * 9, 1)) + `<text x="${p[0]}" y="${p[1] + R * 0.42}" text-anchor="middle" font-family="var(--hand)" font-size="${R * 1.45}" fill="${INK}">${E[i]}</text>`; });
+  return wrap(s);
 }
 
 const DEFS: [string, string, () => string][] = [
@@ -107,10 +110,9 @@ const cache: string[] = [];
 export const LEVELS = DEFS.map(([n, m]) => ({ n, m }));
 export const levelSvg = (i: number) => cache[i] || (cache[i] = DEFS[i][2]());
 
-/** The objective lenses on the turret, with colour bands like the ones on real objectives. */
+/** The objective lenses on the turret. */
 export const LENS = [
-  { s: '×10', c: '#d9412f' }, { s: '×100', c: '#eebd2b' }, { s: '×1k', c: '#2f9e5b' }, { s: '×10k', c: '#5bb3e6' },
-  { s: '×100k', c: '#2b4fd6' }, { s: '×1M', c: '#ffffff' }, { s: '×10M', c: '#ff5a0a' },
+  { s: '×10' }, { s: '×100' }, { s: '×1k' }, { s: '×10k' }, { s: '×100k' }, { s: '×1M' }, { s: '×10M' },
 ];
 /** Points needed to reach each lens. */
 export const LENS_MIN = [0, 20, 35, 50, 62, 75, 95];

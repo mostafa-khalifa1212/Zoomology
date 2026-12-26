@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { parseNum, scoreOf } from '@/lib/num';
 import { focusOf, reachOf, LEVELS } from '@/lib/levels';
 import { sfx, confetti, unlockAudio } from '@/lib/sfx';
+import Doodle from './Doodle';
 import Scope from './Scope';
 
 const Q = { answer: 7, scale: 'abs' as const, tol: 9 };
@@ -38,19 +39,18 @@ export default function TryIt() {
       : `${pts}/100. ${pts >= 20 ? `You zoomed to ${lens.m}, ${lens.n} level.` : 'Still a blur!'} The answer is 7, the same as you.`);
   }
   return (
-    <div className="scopeWrap" ref={wrap}>
-      <img className="doo" src="/art/spiral.webp" alt="" style={{ width: 62, left: -6, top: '2%' }} />
-      <img className="doo" src="/art/burst.webp" alt="" style={{ width: 66, right: -4, top: '3%', transform: 'rotate(28deg)' }} />
+    <div className="lab" ref={wrap}>
+      <div className="lab-n"><p>this climbs a lens every time you get closer</p><Doodle name="loopR" size={116} delay={900} /></div>
       <Scope target={touched ? (pts === null ? 0 : reachOf(pts)) : idle} blur={touched ? (pts === null ? 5 : focusOf(pts)) : 0} hot={pts !== null} silent={!touched} onDone={done} />
-      <div className="tryit paper">
-        <span className="tag">Try one!</span>
-        <p>How many bones are in a giraffe’s neck?</p>
+      <div className="tryit card tape">
+        <span className="tag">try one!</span>
+        <p className="q">How many bones are in a giraffe’s neck?</p>
         <form onSubmit={go} autoComplete="off">
           <label className="sr" htmlFor="try">Your guess</label>
           <input id="try" className="field-in" inputMode="decimal" placeholder="Your guess" value={v} onChange={(e) => setV(e.target.value)} />
           <button className="pill hot">Zoom in</button>
         </form>
-        <p className="out" role="status">{msg || 'Watch the microscope: the closer you get, the further it climbs.'}</p>
+        <p className="out" role="status">{msg || 'Go on, any number. Watch the microscope: the closer you get, the further it climbs.'}</p>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { useEmailPref } from '@/lib/emails';
 import { nice } from '@/lib/num';
+import Doodle from '@/components/Doodle';
 import QotdCard from '@/components/QotdCard';
 import { Header, Footer, SetupNotice, Ico } from '@/components/Chrome';
 
@@ -20,7 +21,7 @@ function Inner() {
   if (error === 'setup') return <SetupNotice />;
   return (
     <main className="wrap qpage">
-      <h1 className="scrib">{old ? 'A past question' : 'Question of the day'}</h1>
+      <h1 className="scrib" data-in>{old ? 'A past question' : 'Question of the day'}</h1>
       <p className="hand">{old ? 'Good shout, going back over the old ones.' : 'One exam-style question. A new one every day.'}</p>
       {old && <p><Link className="pill" href="/qotd">Go to today’s question</Link></p>}
       <QotdCard key={d || 'today'} d={d} />
@@ -33,7 +34,7 @@ function Inner() {
 
       {dates.length > 1 && (
         <section id="past" style={{ marginTop: 48, scrollMarginTop: 20 }}>
-          <h2 className="scrib s3" style={{ display: 'inline-block', marginBottom: 16 }}>Past questions</h2>
+          <h2 className="scrib s3" data-in style={{ display: 'inline-block', marginBottom: 24, fontSize: 'clamp(34px,4vw,50px)' }}>Past questions</h2>
           <div className="cal">
             {dates.map((x) => {
               const c = past.get(x);
@@ -44,7 +45,7 @@ function Inner() {
       )}
 
       <div className="card paper promo">
-        <span className="ink" style={{ '--m': "url('/art/rocket.avif')" } as React.CSSProperties} />
+        <Doodle name="cell" size={84} />
         <p><b>Got 3 more minutes?</b><br />Zoomology is a daily game where every biology answer is a number.</p>
         <Link className="pill hot" href="/">Try the game</Link>
       </div>

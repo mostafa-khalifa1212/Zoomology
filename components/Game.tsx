@@ -194,7 +194,8 @@ export default function Game() {
           <div className="dots" aria-label="Progress">
             {data.questions.map((x) => {
               const a = data.attempts.find((y) => y.idx === x.idx);
-              return <i key={x.idx} className={x.idx === idx ? 'now' : ''} style={a ? { background: tierOf(a.points).c } : undefined} title={`Question ${x.idx + 1}`} />;
+              const T = a && tierOf(a.points);
+              return <i key={x.idx} className={T ? 'did' : x.idx === idx ? 'now' : ''} style={T ? { background: T.c, color: T.f } : undefined} title={`Question ${x.idx + 1}`}>{x.idx + 1}</i>;
             })}
           </div>
         </div>
@@ -202,7 +203,7 @@ export default function Game() {
           <div className="qmeta">
             <span>{idx + 1} of {n}</span><span className="cat">{q.category}</span>
             <div className={`timer${phase === 'ask' && secLeft <= 5 ? ' urgent' : ''}`} aria-label={`${secLeft} seconds left`}>
-              <svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="none" stroke="var(--line)" strokeWidth="6" /><circle cx="28" cy="28" r="24" fill="none" strokeWidth="6" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={phase === 'ask' || phase === 'count' ? RING * (1 - left) : RING} style={{ stroke: left < 0.25 ? '#ff5a0a' : left < 0.5 ? '#e8b82a' : 'var(--ink)', transition: 'stroke-dashoffset .1s linear' }} /></svg>
+              <svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="none" stroke="var(--line)" strokeWidth="4" /><circle cx="28" cy="28" r="24" fill="none" strokeWidth="4.5" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={phase === 'ask' || phase === 'count' ? RING * (1 - left) : RING} style={{ stroke: left < 0.25 ? '#ff5a0a' : left < 0.5 ? '#e8b82a' : 'var(--ink)', transition: 'stroke-dashoffset .1s linear' }} /></svg>
               <b>{phase === 'ask' || phase === 'count' ? secLeft : '✓'}</b>
             </div>
           </div>
@@ -268,7 +269,7 @@ function Results({ data }: { data: Daily }) {
       <section className="wrap res">
         <div>
           <p className="kicker">Game #{data.num} · {nice(data.d, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <div className="total">{r.total}<small>/{r.max}</small></div>
+          <div className="total">{r.total}<small>out of {r.max}</small></div>
           <p className="magline">You zoomed to <b>{fmtMag(mag)}</b> {lv >= 0 ? `and reached the ${LEVELS[Math.min(6, lv)].n} level.` : 'and stayed at naked-eye level.'}</p>
           <div className="ctas">
             <button className="big" onClick={share}>Copy my result</button>
@@ -290,7 +291,7 @@ function Results({ data }: { data: Daily }) {
         </div>
       </section>
       <section className="wrap" style={{ paddingBottom: 56 }}>
-        <h2 className="scrib" style={{ display: 'inline-block', marginBottom: 16 }}>Your answers</h2>
+        <h2 className="scrib" data-in style={{ display: 'inline-block', marginBottom: 26, fontSize: 'clamp(40px,5vw,64px)' }}>Your answers</h2>
         {data.questions.map((q) => {
           const a = data.attempts.find((x) => x.idx === q.idx);
           const tt = tierOf(a?.points ?? 0);

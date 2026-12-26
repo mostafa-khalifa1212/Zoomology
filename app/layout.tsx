@@ -3,6 +3,7 @@ import './globals.css';
 import { AuthProvider } from '@/lib/auth';
 import Confetti from '@/components/Confetti';
 import ClickSound from '@/components/ClickSound';
+import Motion from '@/components/Motion';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://zoomology.vercel.app'),
@@ -14,25 +15,21 @@ export const metadata: Metadata = {
     type: 'website',
   },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#fcf9f4' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#fdf8f2' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "try{document.documentElement.dataset.theme=localStorage.getItem('zoomology-theme')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}" }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:wght@700;800;900&display=swap"
-        />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('mo');try{document.documentElement.dataset.theme=localStorage.getItem('zoomology-theme')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}" }} />
+        {['caslon-400', 'hand', 'manrope'].map((f) => <link key={f} rel="preload" as="font" type="font/woff2" crossOrigin="" href={`/fonts/${f}.woff2`} />)}
       </head>
       <body>
         <AuthProvider>
           {children}
           <Confetti />
           <ClickSound />
+          <Motion />
         </AuthProvider>
       </body>
     </html>

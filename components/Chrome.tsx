@@ -108,7 +108,7 @@ export function Header({ focus, quiet }: { focus?: boolean; quiet?: boolean } = 
   </>;
   return (
     <>
-      <header className="hdr torn-b">
+      <header className={`hdr${quiet ? ' still' : ''}`}>
         <div className="wrap top">
           <Link className="logo" href={focus ? '/qotd' : '/'} aria-label={focus ? 'Question of the day' : 'Zoomology home'}>
             <Logo />
@@ -116,10 +116,10 @@ export function Header({ focus, quiet }: { focus?: boolean; quiet?: boolean } = 
           </Link>
           <nav aria-label="Main">
             {!focus && <span className="pill ghost" title="Days in a row you’ve played">{Ico.flame}<span>{stats?.streak ?? 0}</span><span className="lbl">day streak</span></span>}
-            {!focus && <Link className="pill wide" href="/archive">{Ico.cal}Past days</Link>}
-            {!focus && <button className="pill wide" onClick={() => setBadges(true)}>{Ico.star}Badges</button>}
-            <button className="pill wide" onClick={toggle} aria-pressed={!mute} aria-label={mute ? 'Turn sound on' : 'Turn sound off'} title={mute ? 'Sound is off' : 'Sound is on'}>{mute ? Ico.off : Ico.on}</button>
-            <button className="pill wide" onClick={flipTheme} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>{dark ? Ico.sun : Ico.moon}</button>
+            {!focus && <Link className="linkish wide" href="/archive">past days</Link>}
+            {!focus && <button className="linkish wide" onClick={() => setBadges(true)}>badges</button>}
+            <button className="icon wide" onClick={toggle} aria-pressed={!mute} aria-label={mute ? 'Turn sound on' : 'Turn sound off'} title={mute ? 'Sound is off' : 'Sound is on'}>{mute ? Ico.off : Ico.on}</button>
+            <button className="icon wide" onClick={flipTheme} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} title={dark ? 'Light mode' : 'Dark mode'}>{dark ? Ico.sun : Ico.moon}</button>
             {ready && !error && (guest ? (
               <button className="pill wide" onClick={() => signInGoogle()}>{Ico.g}Sign in</button>
             ) : (
@@ -145,7 +145,7 @@ export function Header({ focus, quiet }: { focus?: boolean; quiet?: boolean } = 
         <div className="banner">
           <div className="wrap">
             <span>Guest mode: your progress stays on this device.</span>
-            <button className="mini" onClick={() => signInGoogle()}>Sign in to keep it</button>
+            <button className="linkish" onClick={() => signInGoogle()}>sign in to keep it</button>
           </div>
         </div>
       )}
@@ -166,9 +166,9 @@ export function Header({ focus, quiet }: { focus?: boolean; quiet?: boolean } = 
 /** `bare` leaves the social and course links out, for pages that already show them. */
 export function Footer({ bare }: { bare?: boolean } = {}) {
   return (
-    <footer className="foot torn-t">
+    <footer className="foot">
       <div className="wrap fin">
-        <div><b>Zoomology</b> by Mostafa Khalifa{!bare && <Socials />}</div>
+        <div><b>Zoomology</b>by Mostafa Khalifa{!bare && <Socials />}</div>
         {!bare && <a className="big" href={COURSE_URL} target="_blank" rel="noopener">Visit the full course</a>}
       </div>
       <p className="wrap fine">Numbers are typical textbook values. Questions of the day are set by your teacher.</p>

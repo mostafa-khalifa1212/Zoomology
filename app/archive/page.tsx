@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { addDays, dparse, nice, tierOf } from '@/lib/num';
 import { Header, Footer, SetupNotice } from '@/components/Chrome';
+import { Words } from '@/components/Motion';
 
 export default function Archive() {
   const { ready, stats, refreshStats, error } = useAuth();
@@ -25,10 +26,9 @@ export default function Archive() {
   return (
     <>
       <Header />
-      <main className="wrap" style={{ paddingTop: 34 }}>
-        <p className="kicker">Past days</p>
-        <h1 style={{ fontSize: 'clamp(36px,5vw,56px)' }}>Every game so far</h1>
-        <p className="hand" style={{ marginBottom: 24 }}>Missed a day? Catch up here. Past games don’t count for streaks.</p>
+      <main className="wrap" style={{ paddingTop: 54 }}>
+        <Words as="h1" className="ptitle">Every game so far</Words>
+        <p className="hand" style={{ marginBottom: 34 }}>Missed a day? Catch up here. Past games don’t count for streaks.</p>
         {!stats ? <p className="muted">Loading…</p> : (
           <div className="arch">
             {days.slice(0, shown).map((d) => {
@@ -53,7 +53,7 @@ export default function Archive() {
           </div>
         )}
         <section id="qotd" style={{ paddingBottom: 48 }}>
-          <h2 className="scrib" style={{ display: 'inline-block', marginBottom: 14 }}>Past questions of the day</h2>
+          <h2 className="scrib" data-in style={{ display: 'inline-block', marginBottom: 24, fontSize: 'clamp(36px,4.4vw,56px)' }}>Past questions of the day</h2>
           {!stats ? null : (stats.qotd_dates || []).length === 0 ? <p className="empty">No questions of the day yet.</p> : (
             <div className="cal">
               {(stats.qotd_dates || []).map((d) => {

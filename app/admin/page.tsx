@@ -33,7 +33,7 @@ export default function Admin() {
   if (error === 'setup') return <SetupNotice />;
   return (
     <>
-      <header className="hdr torn-b">
+      <header className="hdr">
         <div className="wrap top">
           <Link className="logo" href="/"><Logo /><b>Zoomology<small>Teacher area</small></b></Link>
           <nav>{!guest && <><span className="small muted">{email}</span><button className="pill" onClick={signOut}>Sign out</button></>}</nav>

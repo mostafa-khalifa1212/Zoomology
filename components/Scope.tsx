@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { LEVELS, LENS, levelSvg } from '@/lib/levels';
+import { brush, curve, ring, type P } from '@/lib/ink';
 import { sfx } from '@/lib/sfx';
 
 const STEP = 360 / LENS.length;
@@ -9,21 +10,25 @@ const STEP = 360 / LENS.length;
 export const climbTimes = (n: number) => Array.from({ length: n }, (_, k) => Math.round(150 + (200 + 140 * n) * ((k + 1) / n) ** 2.2));
 export const climbMs = (n: number) => climbTimes(n).reduce((a, b) => a + b, 0);
 
-function Turret() {
+const INK = '#14110e';
+const e = (seed: number, w: number, ...p: P[]) => brush(curve(p, 6), w, seed, 0.7);
+const BARREL = e(3, 4, [170, 134], [170, 84], [177, 74], [177, 60], [189, 44]) + e(5, 3.4, [188, 44], [212, 44]) + e(7, 4, [211, 44], [223, 60], [223, 74], [230, 84], [230, 134]) + e(9, 2.4, [171, 77], [229, 76]) + e(11, 2.6, [171, 86], [229, 87]) + e(13, 2.6, [171, 97], [229, 96]) + [0, 1, 2, 3].map((i) => e(20 + i, 1.8, [214 + i * 4, 101 + i], [212 + i * 4, 128])).join('') + e(31, 1.8, [216, 52], [216, 72]) + e(33, 1.6, [211, 50], [211, 72]);
+const WHEEL = brush(curve(ring(200, 215, 90, 90, -1, 16), 6, true), 4.5, 2, 0.9);
+function Turret({ lens }: { lens: number }) {
   return (
     <>
       {LENS.map((l, i) => (
-        <g key={l.s} transform={`rotate(${i * STEP} 200 215)`}>
-          <path d="M170 134V84l7-10V60l12-16h22l12 16v14l7 10v50z" fill="#e9e2d6" stroke="#1c1b18" strokeWidth="4" strokeLinejoin="round" />
-          <path d="M217 60v14l6 10v48h-13V46z" fill="#1c1b18" opacity=".14" />
-          <path d="M172 76h56" stroke="#1c1b18" strokeWidth="3" />
-          <rect x="172" y="86" width="56" height="9" fill={l.c} stroke="#1c1b18" strokeWidth="2.5" />
-          <text x="200" y="117" textAnchor="middle" fontFamily="var(--tx)" fontWeight="700" fontSize="17" fill="#1c1b18">{l.s}</text>
+        <g key={l.s} transform={`rotate(${i * STEP} 200 215)`} className={i === lens ? 'now' : undefined}>
+          <path d="M170 134V84l7-10V60l12-16h22l12 16v14l7 10v50z" fill="#f8f2e8" />
+          <path className="lensband" d="M171 86h58v11h-58z" />
+          <path d={BARREL} fill={INK} />
+          <text x="198" y="122" textAnchor="middle" fontFamily="var(--hand)" fontSize="25" fill={INK}>{l.s}</text>
         </g>
       ))}
-      <circle cx="200" cy="215" r="90" fill="#2b2924" stroke="#1c1b18" strokeWidth="4" />
-      {Array.from({ length: 42 }, (_, i) => <path key={i} d="M200 129v9" stroke="#6b655b" strokeWidth="3" transform={`rotate(${(i * 360) / 42} 200 215)`} />)}
-      <circle cx="200" cy="215" r="70" fill="#3a3731" stroke="#1c1b18" strokeWidth="3" />
+      <circle cx="200" cy="215" r="90" fill="#1d1915" />
+      <path d={WHEEL} fill={INK} />
+      {Array.from({ length: 48 }, (_, i) => <path key={i} d="M200 130v10" stroke="#8a8073" strokeWidth={i % 4 ? 1.6 : 3} transform={`rotate(${(i * 360) / 48} 200 215)`} />)}
+      <circle cx="200" cy="215" r="66" fill="none" stroke="#8a8073" strokeWidth="1.6" strokeDasharray="5 5" />
     </>
   );
 }
@@ -97,7 +102,7 @@ export default function Scope({ target, blur = 0, hot, turn = 0, silent, onStep,
     <div className={`scope${hot ? ' hot' : ''}${className ? ' ' + className : ''}`}>
       <div className="turret" aria-hidden="true">
         <svg viewBox="0 0 400 172">
-          <g style={{ transform: `rotate(${-lens * STEP}deg)`, transformOrigin: '200px 215px', transition: `transform ${Math.round(ms * 0.8)}ms cubic-bezier(.3,1.25,.5,1)` }}><Turret /></g>
+          <g style={{ transform: `rotate(${-lens * STEP}deg)`, transformOrigin: '200px 215px', transition: `transform ${Math.round(ms * 0.8)}ms cubic-bezier(.3,1.25,.5,1)` }}><Turret lens={lens} /></g>
         </svg>
       </div>
       <div className="eye">
