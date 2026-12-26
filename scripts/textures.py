@@ -20,7 +20,7 @@ def tile(a,m=150): # blend the edges into each other so the texture repeats with
     for ax in (0,1):
         n=a.shape[ax]; a=np.moveaxis(a,ax,0); w=.5-.5*np.cos(np.pi*(np.arange(m)+.5)/m); w=w.reshape((-1,)+(1,)*(a.ndim-1)); a=np.concatenate([a[n-m:]*(1-w)+a[:m]*w,a[m:n-m]]); a=np.moveaxis(a,0,ax)
     return a
-c=G(p,.7)-G(p,120); c=tile(c); c/=c.std(); save(np.clip(249+c*4,205,255)[...,None]*np.array([1.0,.984,.955]),'crumple.webp',66)
+c=G(p,.7)-G(p,120); c=tile(c); c/=c.std(); save(np.clip(249+c*4,205,255)[...,None]*np.array([1.0,.98,.962]),'crumple.webp',82)
 d=G(p,1)-G(p,38); d/=d.std(); e=np.abs(np.roll(G(p,1.6),-2,0)-np.roll(G(p,1.6),2,0))+np.abs(np.roll(G(p,1.6),-2,1)-np.roll(G(p,1.6),2,1)); e/=e.std()
 h=w=1200; worn=np.clip(noise(h,w,2.6,seed=9)*.5+.55,0,1.3); gr=noise(h,w,.35,seed=8)
 v=13+np.clip(d,-1.5,3)*5+np.clip(e-.9,0,4)*8*worn+gr*(1.6+2.2*worn)
