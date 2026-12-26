@@ -7,7 +7,7 @@ import { rpc } from '@/lib/supabase';
 import { Header, Footer, SetupNotice, COURSE_URL } from '@/components/Chrome';
 import Dive from '@/components/Dive';
 import Doodle from '@/components/Doodle';
-import { InkBox, Page, SheetBg, Stack, Words } from '@/components/Motion';
+import { InkBox, SheetBg, Words } from '@/components/Motion';
 import { MyParties } from '@/components/Parties';
 import QotdCard from '@/components/QotdCard';
 import Socials from '@/components/Socials';
@@ -57,11 +57,19 @@ export default function Home() {
             <p className="lede rise" data-in style={{ '--d': '520ms' } as CSSProperties}>Every day you get {n} biology questions where the answer is always a number. The closer you guess, the deeper the microscope zooms.</p>
             <div className="ctas rise" data-in style={{ '--d': '640ms' } as CSSProperties}>
               <Link className="big" href="/play" onClick={unlockAudio}>{cta}</Link>
-              <Link className="linkish" href="/qotd">or the question of the day</Link>
+              <span className="jump"><a className="linkish" href="#today">question of the day</a><a className="linkish" href="#parties">your parties</a></span>
             </div>
             <p className="statusline" role="status">{status}</p>
           </div>
           <TryIt />
+        </section>
+
+        <section className="wrap today" id="today" aria-label="Today">
+          <div className="tcard tq">
+            <div className="tcard-h"><h2>Question of the day</h2><Link className="linkish" href="/qotd#past">past ones</Link></div>
+            <QotdCard />
+          </div>
+          <MyParties />
         </section>
 
         <section className="ticker rip" aria-label="The kind of thing we ask">
@@ -85,14 +93,6 @@ export default function Home() {
             ))}
           </div>
         </section>
-
-        <Stack>
-          <Page label="question of the day" n="01" id="today">
-            <div className="sec-h"><Words>One exam-style question.</Words><Link className="pill" href="/qotd#past">See past ones</Link></div>
-            <QotdCard />
-          </Page>
-          <Page label="parties" n="02"><MyParties /></Page>
-        </Stack>
 
         <Dive />
 

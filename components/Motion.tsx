@@ -48,31 +48,3 @@ export function useScroll(ref: React.RefObject<HTMLElement | null>, cb: (r: DOMR
     return () => { cancelAnimationFrame(q); ro.disconnect(); removeEventListener('scroll', ask); removeEventListener('resize', ask); };
   }, [ref]);
 }
-
-/** Binder pages that stay put while the next one slides over them, tilting away as they're covered. */
-export function Stack({ children }: { children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  useScroll(box, (_, vh) => {
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const p = [...box.current!.querySelectorAll<HTMLElement>(':scope > .page')];
-    const top = p.map((e) => { const t = Math.min(104, vh - e.offsetHeight - 24); e.style.setProperty('--top', t + 'px'); return t; });
-    p.forEach((e, i) => {
-      const next = p[i + 1]; if (!next || still) return;
-      const from = top[i] + e.offsetHeight, y = next.getBoundingClientRect().top;
-      const k = Math.min(1, Math.max(0, (from - y) / Math.max(1, from - Math.max(top[i + 1], 0))));
-      e.style.setProperty('--cover', k.toFixed(3)); e.style.transform = k ? `rotate(${(-5 * k).toFixed(2)}deg) scale(${(1 - 0.05 * k).toFixed(3)})` : '';
-    });
-  });
-  return <div className="stack wrap" ref={box}>{children}</div>;
-}
-export function Page({ label, n, id, children }: { label: string; n: string; id?: string; children: ReactNode }) {
-  return (
-    <section className="page" id={id}>
-      <span className="grid" aria-hidden="true" />
-      <span className="holes" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <i key={i} />)}</span>
-      <div className="page-h"><span>{label}</span><b>{n}</b></div>
-      <div className="page-b">{children}</div>
-      <div className="page-f" />
-    </section>
-  );
-}

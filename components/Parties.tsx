@@ -4,16 +4,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { rpc } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
-import { tierOf, nice } from '@/lib/num';
+import { tierOf } from '@/lib/num';
 import { Modal } from './Chrome';
-import { Words } from './Motion';
 
 export type Member = { mid: string; name: string; me: boolean; total: number | null; max: number | null; squares: number[] | null; qotd: boolean | null; streak: number; week: number };
 export type Board = { id: string; code: string; name: string; d: string; today: string; is_owner: boolean; members: Member[] };
 
 export const partyUrl = (code: string) => (typeof window !== 'undefined' ? window.location.origin : '') + '/p/' + code;
 
-export function ShareButton({ code, name }: { code: string; name: string }) {
+export function ShareButton({ code, name, label = 'Share invite link' }: { code: string; name: string; label?: string }) {
   const [msg, setMsg] = useState('');
   async function share() {
     const url = partyUrl(code);
@@ -26,7 +25,7 @@ export function ShareButton({ code, name }: { code: string; name: string }) {
   }
   return (
     <>
-      <button className="mini" onClick={share}>Share invite link</button>
+      <button className="mini" onClick={share}>{label}</button>
       {msg && <span className="small okmsg" style={{ overflowWrap: 'anywhere' }}>{msg}</span>}
     </>
   );
@@ -87,13 +86,15 @@ export function CreatePartyModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Home-screen section: every party you're in, with today's results. */
+/** Home-screen card: today's scoreboard for one party at a time, with a tab for each party you're in. */
 export function MyParties() {
   const { ready, user, version } = useAuth();
   const [boards, setBoards] = useState<Board[] | null>(null);
+  const [pick, setPick] = useState('');
   const [creating, setCreating] = useState(false);
   const [err, setErr] = useState('');
-  const load = useCallback(() => { rpc<Board[]>('my_parties_today').then(setBoards, (e) => setErr(e.message)); }, []);
+  const load = useCallback(() => { rpc<Board[]>('my_parties_today').then((b) => { setBoards(b); setErr(''); }, (e) => setErr(e.message)); }, []);
+  useEffect(() => { setPick(localStorage.getItem('zoomology-party') || ''); }, []);
   useEffect(() => {
     if (!ready || !user) return;
     load();
@@ -102,29 +103,32 @@ export function MyParties() {
     document.addEventListener('visibilitychange', f);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); };
   }, [ready, user, version, load]);
+  const b = boards?.find((x) => x.id === pick) || boards?.[0];
+  const choose = (id: string) => { setPick(id); try { localStorage.setItem('zoomology-party', id); } catch { /* private mode */ } };
   return (
-    <section>
-      <div className="sec-h">
-        <Words>Your parties</Words>
-        <button className="pill" onClick={() => setCreating(true)}>+ Start a party</button>
+    <div className="tcard tp" id="parties">
+      <div className="tcard-h">
+        <h2>Your parties</h2>
+        {!!b && <button className="linkish" onClick={() => setCreating(true)}>+ new party</button>}
       </div>
       {err && <p className="err">{err}</p>}
-      {boards === null ? <p className="muted">Loading…</p> : boards.length === 0 ? (
-        <div className="empty">
-          <p style={{ margin: '0 auto 18px', maxWidth: '46ch' }}>A party is a private scoreboard for you and your friends. Start one, share the link, and everyone’s daily scores show up here.</p>
-          <button className="big" onClick={() => setCreating(true)}>Start a party</button>
-        </div>
-      ) : boards.map((b) => (
-        <div key={b.id} className="party card paper">
-          <div className="party-h">
-            <h3><Link href={'/p/' + b.code}>{b.name}</Link></h3>
-            <span className="small muted">{b.members.filter((m) => m.total != null).length}/{b.members.length} played · {nice(b.d)}</span>
-            <ShareButton code={b.code} name={b.name} />
+      {!boards ? !err && <p className="muted">Loading…</p> : !b ? (
+        <>
+          <p className="tp-none">A private scoreboard for you and your friends. Share one link and everyone’s daily scores show up here.</p>
+          <button className="pill hot" onClick={() => setCreating(true)}>Start a party</button>
+        </>
+      ) : (
+        <>
+          {boards.length > 1 && <div className="tabs" role="group" aria-label="Choose a party">{boards.map((x) => <button key={x.id} aria-pressed={x === b} onClick={() => choose(x.id)}>{x.name}</button>)}</div>}
+          <div className="tp-h">
+            <p>{boards.length === 1 && <b>{b.name}</b>}<span>{b.members.filter((m) => m.total != null).length} of {b.members.length} played today</span></p>
+            <Link className="linkish" href={'/p/' + b.code}>open</Link>
+            <ShareButton code={b.code} name={b.name} label="Invite" />
           </div>
           <BoardRows b={b} />
-        </div>
-      ))}
+        </>
+      )}
       {creating && <CreatePartyModal onClose={() => setCreating(false)} />}
-    </section>
+    </div>
   );
 }
