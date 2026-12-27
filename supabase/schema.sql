@@ -801,9 +801,18 @@ update public.qotd_answers set live = ((created_at at time zone (select tz from 
 alter table public.qotd_answers alter column live set default false;
 alter table public.qotd_answers alter column live set not null;
 
+-- What the teacher adds or takes away by hand, e.g. points from before the website.
+create table if not exists public.point_extra (
+  user_id uuid primary key references auth.users on delete cascade,
+  extra int not null
+);
+alter table public.point_extra enable row level security;
+revoke all on public.point_extra from public, anon, authenticated;
+
 create or replace function public.blue_points(p_uid uuid) returns int
 language sql stable security definer set search_path = public as $$
-  select count(*)::int from public.qotd_answers where user_id = p_uid and correct and live
+  select greatest(0, (select count(*)::int from public.qotd_answers where user_id = p_uid and correct and live)
+                     + coalesce((select extra from public.point_extra where user_id = p_uid), 0))
 $$;
 
 -- One row per "10 more points" email, so the teacher is never told twice about the same milestone.
@@ -816,6 +825,9 @@ create table if not exists public.point_log (
   at timestamptz not null default now(),
   primary key (user_id, points)
 );
+-- 'skipped' = points typed in by the teacher, so there is nothing to email about
+alter table public.point_log drop constraint if exists point_log_status_check;
+alter table public.point_log add constraint point_log_status_check check (status in ('sending', 'sent', 'failed', 'skipped'));
 alter table public.point_log enable row level security;
 revoke all on public.point_log from public, anon, authenticated;
 
@@ -824,13 +836,14 @@ create or replace function public.points_pending() returns table (user_id uuid, 
 language sql stable security definer set search_path = public as $$
   select u.id, coalesce(nullif(btrim(u.raw_user_meta_data ->> 'full_name'), ''), nullif(btrim(u.raw_user_meta_data ->> 'name'), ''), nullif(p.display_name, ''), split_part(u.email, '@', 1)),
          u.email::text, m, t.n
-    from (select a.user_id, count(*)::int as n from public.qotd_answers a where a.correct and a.live group by a.user_id having count(*) >= 10) t
-    join auth.users u on u.id = t.user_id and not coalesce(u.is_anonymous, false) and u.email is not null
+    from auth.users u
+    cross join lateral (select public.blue_points(u.id) as n) t
     left join public.profiles p on p.id = u.id
     cross join lateral generate_series(10, t.n, 10) m
     left join public.point_log l on l.user_id = u.id and l.points = m
-   where l.user_id is null or (l.status = 'failed' and l.tries < 5)
-      or (l.status = 'sending' and l.tries < 5 and l.at < now() - interval '10 minutes')
+   where not coalesce(u.is_anonymous, false) and u.email is not null
+     and (l.user_id is null or (l.status = 'failed' and l.tries < 5)
+          or (l.status = 'sending' and l.tries < 5 and l.at < now() - interval '10 minutes'))
    order by u.id, m
 $$;
 
@@ -943,16 +956,34 @@ begin
              where not coalesce(u.is_anonymous, false) and u.email is not null) s), '[]');
 end $$;
 
+-- The teacher types a student's new total. Never sends an email: milestones up to the new total are
+-- marked as skipped, and any above it are cleared so they count again when the student really gets there.
+create or replace function public.admin_set_points(p_email text, p_total int) returns int
+language plpgsql security definer set search_path = public as $$
+declare v_uid uuid; v_got int;
+begin
+  if not public.is_admin() then raise exception 'Teachers only'; end if;
+  if p_total is null or p_total not between 0 and 9999 then raise exception 'Type a number from 0 to 9999'; end if;
+  select id into v_uid from auth.users where lower(email) = lower(p_email) and not coalesce(is_anonymous, false) limit 1;
+  if v_uid is null then raise exception 'No account with that email'; end if;
+  perform pg_advisory_xact_lock(711002);
+  select count(*) into v_got from public.qotd_answers where user_id = v_uid and correct and live;
+  insert into public.point_extra (user_id, extra) values (v_uid, p_total - v_got) on conflict (user_id) do update set extra = excluded.extra;
+  delete from public.point_log where user_id = v_uid and points > p_total;
+  insert into public.point_log (user_id, points, status) select v_uid, m, 'skipped' from generate_series(10, p_total, 10) m on conflict do nothing;
+  return public.blue_points(v_uid);
+end $$;
+
 do $$
 declare f text;
 begin
-  foreach f in array array['blue_points(uuid)', 'points_pending()', 'points_tick()', 'points_claim(text)', 'points_done(text,jsonb)',
+  foreach f in array array['admin_set_points(text,integer)', 'blue_points(uuid)', 'points_pending()', 'points_tick()', 'points_claim(text)', 'points_done(text,jsonb)',
     'my_points()', 'ping()', 'admin_students()', 'get_qotd(date)', 'answer_qotd(date,text)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
   end loop;
 end $$;
 grant execute on function public.points_claim(text), public.points_done(text, jsonb) to anon, authenticated;
-grant execute on function public.my_points(), public.ping(), public.admin_students(), public.get_qotd(date), public.answer_qotd(date, text) to authenticated;
+grant execute on function public.my_points(), public.ping(), public.admin_students(), public.admin_set_points(text, int), public.get_qotd(date), public.answer_qotd(date, text) to authenticated;
 
 do $$
 begin

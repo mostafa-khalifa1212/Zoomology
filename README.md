@@ -47,7 +47,7 @@ In Supabase **Authentication → URL Configuration**:
 - **Redirect URLs**: add `https://zoomology.vercel.app/**` (and `http://localhost:3000/**` if you'll run it on your computer)
 
 ### Students and blue points
-A question of the day answered right on its own day earns 1 blue point. At 10, 20, 30… every teacher in `admins` gets an email (needs the Gmail setup below). `/admin` → **Students** shows who is online and everyone's points. Existing sites: run `supabase/update-2026-12-27.sql` once.
+A question of the day answered right on its own day earns 1 blue point. At 10, 20, 30… every teacher in `admins` gets an email (needs the Gmail setup below). `/admin` → **Students** shows who is online and everyone's points, with an edit button (editing never sends an email). Existing sites: run `supabase/update-2026-12-27.sql` once.
 
 ### 5. Daily emails (optional)
 Sends signed-in students an email when the question of the day is up, from your own Gmail (free, about 500 emails a day).
