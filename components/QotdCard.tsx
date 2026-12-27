@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { rpc } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { nice } from '@/lib/num';
+import { BlueDot } from './Chrome';
 import { sfx, shake, confetti, unlockAudio } from '@/lib/sfx';
 
-type Reveal = { choice: string; correct: boolean; correct_key: string; explanation: string; whys: Record<string, string>; stats: { n: number; right: number; by: Record<string, number> } };
+type Reveal = { choice: string; correct: boolean; correct_key: string; explanation: string; whys: Record<string, string>; stats: { n: number; right: number; by: Record<string, number> }; point?: boolean };
 type Q = { d: string; stem: string; image_url: string | null; source: string; options: { key: string; text: string }[]; answered: Reveal | null };
 
 export default function QotdCard({ d, onAnswered }: { d?: string; onAnswered?: () => void }) {
-  const { ready, user, refreshStats } = useAuth();
+  const { ready, user, guest, refreshStats, signInGoogle } = useAuth();
   const [q, setQ] = useState<Q | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -68,6 +69,7 @@ export default function QotdCard({ d, onAnswered }: { d?: string; onAnswered?: (
       {a && (
         <div className="verdict">
           <b>{a.correct ? 'Nailed it!' : `Not quite, it’s ${a.correct_key}`}</b>
+          {a.point && <p className="gotpt"><BlueDot />+1 blue point{guest && <button className="linkish" onClick={() => signInGoogle()}>sign in to keep it</button>}</p>}
           {a.explanation}
           <p className="small muted" style={{ margin: '8px 0 0' }}>
             {a.stats.right} of {total} player{total === 1 ? '' : 's'} got this right{total ? ` (${Math.round((a.stats.right / total) * 100)}%)` : ''}.

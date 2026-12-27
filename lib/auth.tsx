@@ -12,7 +12,7 @@ type Stats = {
 };
 type Ctx = {
   ready: boolean; error: string; user: User | null; guest: boolean; email: string | null; avatar: string | null;
-  stats: Stats | null; refreshStats: () => Promise<void>; version: number;
+  stats: Stats | null; points: number | null; refreshStats: () => Promise<void>; version: number;
   signInGoogle: (next?: string) => Promise<void>; signOut: () => Promise<void>;
 };
 const AuthCtx = createContext<Ctx>(null as unknown as Ctx);
@@ -26,8 +26,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [version, setVersion] = useState(0);
+  const [points, setPoints] = useState<number | null>(null);
 
   const refreshStats = useCallback(async () => {
+    rpc<number>('my_points').then(setPoints, () => {}); // blue points; stays hidden until the database has them
     try { setStats(await rpc<Stats>('my_stats')); } catch { /* ignore */ }
   }, []);
 
@@ -84,17 +86,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await s.auth.signOut();
     const { data } = await s.auth.signInAnonymously();
     setUser(data.user ?? null);
-    setStats(null);
+    setStats(null); setPoints(null);
     await refreshStats();
     setVersion((v) => v + 1);
   }, [refreshStats]);
 
   const guest = !user || !!user.is_anonymous;
+  // Lets the teacher see who's here: a quiet check-in while a signed-in student has the site on screen.
+  const uid = ready && !guest ? user!.id : '';
+  useEffect(() => {
+    if (!uid) return;
+    const ping = () => { if (document.visibilityState === 'visible') rpc('ping').catch(() => {}); };
+    ping();
+    const t = setInterval(ping, 45000);
+    document.addEventListener('visibilitychange', ping);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', ping); };
+  }, [uid]);
   const meta = (user?.user_metadata || {}) as Record<string, string>;
   return (
     <AuthCtx.Provider value={{
       ready, error, user, guest, email: guest ? null : user?.email ?? null, avatar: guest ? null : meta.avatar_url || meta.picture || null,
-      stats, refreshStats, version, signInGoogle, signOut,
+      stats, points, refreshStats, version, signInGoogle, signOut,
     }}>
       {children}
     </AuthCtx.Provider>

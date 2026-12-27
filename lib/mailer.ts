@@ -46,15 +46,39 @@ ${q.has_image ? '<p style="margin:0 0 20px;font-size:14px;color:#5f5a51">This on
   };
 }
 
+const transport = () => nodemailer.createTransport({
+  ...(process.env.SMTP_TEST_PORT ? { host: '127.0.0.1', port: +process.env.SMTP_TEST_PORT, secure: false, ignoreTLS: true } : { host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: process.env.GMAIL_USER!.trim(), pass: process.env.GMAIL_APP_PASSWORD!.replace(/\s/g, '') } }),
+  pool: true, maxConnections: 3, connectionTimeout: 15000, socketTimeout: 20000,
+});
+const from = () => ({ name: 'Mostafa Khalifa · Biology', address: process.env.GMAIL_USER!.trim() });
+
 export async function sendAll(people: Person[], q: Question) {
-  const user = process.env.GMAIL_USER!.trim();
-  const tx = nodemailer.createTransport({
-    ...(process.env.SMTP_TEST_PORT ? { host: '127.0.0.1', port: +process.env.SMTP_TEST_PORT, secure: false, ignoreTLS: true } : { host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass: process.env.GMAIL_APP_PASSWORD!.replace(/\s/g, '') } }),
-    pool: true, maxConnections: 3, connectionTimeout: 15000, socketTimeout: 20000,
-  });
+  const tx = transport();
   const out = await Promise.all(people.map(async (p) => {
-    try { await tx.sendMail({ from: { name: 'Mostafa Khalifa · Biology', address: user }, ...buildMail(p, q) }); return { id: p.id, ok: true }; }
+    try { await tx.sendMail({ from: from(), ...buildMail(p, q) }); return { id: p.id, ok: true }; }
     catch (e) { return { id: p.id, ok: false, error: (e as Error).message.slice(0, 280) }; }
+  }));
+  tx.close();
+  return out;
+}
+
+export type Milestone = { id: string; name: string; email: string; points: number; total: number };
+
+/** Tells the teacher that a student has collected another 10 blue points. */
+export async function sendMilestones(teachers: string[], items: Milestone[], site: string) {
+  const tx = transport();
+  const out = await Promise.all(items.map(async (m) => {
+    const line = `${m.name.replace(/\s+/g, ' ')} has gained 10 points! buy them a chocolate!`;
+    const more = `${m.points} blue points in total. ${m.email}`;
+    const html = `<!doctype html><html><body style="margin:0;background:#f2eee7;padding:24px 12px;font-family:Helvetica,Arial,sans-serif;color:#1c1b18">
+<table role="presentation" align="center" width="100%" style="max-width:560px;margin:auto;background:#fcf9f4;border:2px solid #1c1b18"><tr><td style="padding:26px 26px 30px">
+<p style="margin:0 0 14px;font-size:26px">&#128309; &#127851;</p>
+<p style="margin:0 0 14px;font-family:Georgia,serif;font-size:24px;line-height:1.35;font-weight:bold">${esc(line)}</p>
+<p style="margin:0 0 22px;font-size:15px;color:#5f5a51">${esc(more)}</p>
+<a href="${esc(site.replace(/\/$/, ''))}/admin#students" style="display:inline-block;background:#ff5a0a;color:#1c1b18;font-weight:bold;font-size:16px;text-decoration:none;padding:12px 20px;border:2px solid #1c1b18">See everyone’s points</a>
+</td></tr></table></body></html>`;
+    try { await tx.sendMail({ from: { ...from(), name: 'Zoomology' }, to: teachers, subject: line, html, text: `${line}\n\n${more}` }); return { id: m.id, points: m.points, ok: true }; }
+    catch (e) { return { id: m.id, points: m.points, ok: false, error: (e as Error).message.slice(0, 280) }; }
   }));
   tx.close();
   return out;

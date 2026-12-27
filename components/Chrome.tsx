@@ -22,6 +22,7 @@ const Ico = {
   g: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z" /><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z" /><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z" /><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.4 9.1 5.4 12 5.4z" /></svg>,
 };
 export { Ico };
+export const BlueDot = () => <svg className="bdot" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#2f74e0" /><path d="M7.2 10.4c.5-2 1.8-3.3 3.8-3.8" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" opacity=".75" /></svg>;
 
 /** A sheet of paper that flops down onto the page, and slides off again when closed. */
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
@@ -91,7 +92,7 @@ function PopMenu({ button, label, className, children }: { button: ReactNode; la
 /** `focus` is the pared-back header for the question-of-the-day page; `quiet` hides the guest banner during a game. */
 export function Header({ focus, quiet }: { focus?: boolean; quiet?: boolean } = {}) {
   const mail = useEmailPref();
-  const { stats, guest, email, avatar, signInGoogle, signOut, ready, error } = useAuth();
+  const { stats, points, guest, email, avatar, signInGoogle, signOut, ready, error } = useAuth();
   const [mute, setMute] = useState(false);
   const [badges, setBadges] = useState(false);
   const [dark, setDark] = useState(false);
@@ -116,6 +117,7 @@ export function Header({ focus, quiet }: { focus?: boolean; quiet?: boolean } = 
           </Link>
           <nav aria-label="Main">
             {!focus && <span className="pill ghost" title="Days in a row you’ve played">{Ico.flame}<span>{stats?.streak ?? 0}</span><span className="lbl">day streak</span></span>}
+            {points !== null && <span className="pill ghost" title="Blue points: one for every question of the day you get right on the day"><BlueDot /><span>{points}</span><span className="lbl">point{points === 1 ? '' : 's'}</span></span>}
             {!focus && <Link className="linkish wide" href="/archive">past days</Link>}
             {!focus && <button className="linkish wide" onClick={() => setBadges(true)}>badges</button>}
             <button className="icon wide" onClick={toggle} aria-pressed={!mute} aria-label={mute ? 'Turn sound on' : 'Turn sound off'} title={mute ? 'Sound is off' : 'Sound is on'}>{mute ? Ico.off : Ico.on}</button>

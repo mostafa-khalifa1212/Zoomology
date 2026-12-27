@@ -8,9 +8,10 @@ import Overview, { type OverviewData } from '@/components/admin/Overview';
 import Questions from '@/components/admin/Questions';
 import Days from '@/components/admin/Days';
 import QotdAdmin from '@/components/admin/QotdAdmin';
+import Students from '@/components/admin/Students';
 import SettingsTab from '@/components/admin/SettingsTab';
 
-const TABS = [['home', 'Overview'], ['qotd', 'Question of the day'], ['bank', 'Number questions'], ['days', 'Daily sets'], ['set', 'Settings']] as const;
+const TABS = [['home', 'Overview'], ['students', 'Students'], ['qotd', 'Question of the day'], ['bank', 'Number questions'], ['days', 'Daily sets'], ['set', 'Settings']] as const;
 type Tab = (typeof TABS)[number][0];
 
 export default function Admin() {
@@ -60,6 +61,7 @@ export default function Admin() {
               {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)}>{l}</button>)}
             </div>
             {tab === 'home' && <Overview data={ov} go={go} />}
+            {tab === 'students' && <Students />}
             {tab === 'qotd' && <QotdAdmin today={ov.today} />}
             {tab === 'bank' && <Questions />}
             {tab === 'days' && <Days today={ov.today} />}
